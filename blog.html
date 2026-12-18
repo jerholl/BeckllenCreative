@@ -5,14 +5,17 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description"
-        content="Insights on short-form video marketing for local businesses: TikTok, YouTube Shorts, Instagram Reels, hooks, retention, and production systems.">
+        content="Studio journal from Beckllen Creative: notes on stop-motion puppetry, 12K replacement faces, stylized 3D CG shaders, and miniature cinematography.">
     <meta name="robots" content="index,follow">
-    <title>Insights | Beckllen Creative</title>
+    <title>Journal | Beckllen Creative</title>
     <link rel="canonical" href="https://beckllencreative.com/blog">
-    <link rel="alternate" type="application/rss+xml" title="Beckllen Creative Blog" href="https://beckllencreative.com/feed.xml">
-    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap"
+    <link rel="alternate" type="application/rss+xml" title="Beckllen Creative Journal" href="https://beckllencreative.com/feed.xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=Syne:wght@600;700;800&display=swap"
         rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=20260228">
+    <link rel="stylesheet" href="style.css?v=20261217">
+    <meta name="theme-color" content="#0b0a0f">
 
     <!-- Google tag (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-X8LZM6GJ22"></script>
@@ -20,232 +23,197 @@
         window.dataLayer = window.dataLayer || [];
         function gtag() { dataLayer.push(arguments); }
         gtag('js', new Date());
-
         gtag('config', 'G-X8LZM6GJ22');
     </script>
 
     <style>
         .blog-body {
-            max-width: 1280px;
+            max-width: 1200px;
             margin: 0 auto;
-            padding: 72px 56px 120px;
+            padding: 64px 48px 110px;
         }
 
-        /* Featured post */
         .featured-post {
             display: grid;
-            grid-template-columns: 1.1fr 1fr;
-            gap: 0;
+            grid-template-columns: 1.15fr 1fr;
             text-decoration: none;
             color: var(--ink);
-            margin-bottom: 1px;
+            margin-bottom: 28px;
             border: 1px solid var(--border);
-            transition: all 0.25s;
             background: var(--surface);
-            border-radius: 16px;
+            border-radius: var(--radius);
             overflow: hidden;
             box-shadow: var(--shadow);
+            transition: transform 0.25s ease, border-color 0.25s ease;
         }
 
         .featured-post:hover {
-            border-color: var(--accent);
-            box-shadow: var(--cyan-glow);
+            transform: translateY(-2px);
+            border-color: var(--accent-border);
         }
 
         .featured-img {
             width: 100%;
-            height: 420px;
+            height: 400px;
             object-fit: cover;
             display: block;
-            background: #000;
+            background: #09080d;
         }
 
         .featured-img-placeholder {
             width: 100%;
-            height: 420px;
-            background: linear-gradient(135deg, #eef0ff, #fff1f4);
+            height: 400px;
+            background: linear-gradient(135deg, #1b1526, #101d24);
             display: flex;
             align-items: center;
             justify-content: center;
-        }
-
-        .featured-img-placeholder span {
-            font-size: 0.62rem;
-            letter-spacing: 0.3em;
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            letter-spacing: 0.22em;
             text-transform: uppercase;
-            color: rgba(11, 18, 32, 0.35);
+            color: var(--dim);
         }
 
         .featured-body {
-            background: transparent;
-            padding: 48px 44px;
+            padding: 42px 38px;
             display: flex;
             flex-direction: column;
             justify-content: center;
             border-left: 1px solid var(--border);
-            position: relative;
-        }
-
-        .featured-body::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: -1px;
-            bottom: 0;
-            width: 2px;
-            background: var(--accent);
-            transform: scaleY(0);
-            transform-origin: bottom;
-            transition: transform 0.4s ease;
-        }
-
-        .featured-post:hover .featured-body::before {
-            transform: scaleY(1);
         }
 
         .post-tag {
-            font-size: 0.62rem;
-            font-weight: 700;
-            letter-spacing: 0.22em;
+            font-family: var(--font-mono);
+            font-size: 0.68rem;
+            font-weight: 600;
+            letter-spacing: 0.18em;
             text-transform: uppercase;
             color: var(--accent);
-            margin-bottom: 14px;
+            margin-bottom: 12px;
             display: block;
         }
 
         .featured-title {
-            font-family: 'Outfit', sans-serif;
-            font-size: 1.65rem;
-            font-weight: 800;
-            letter-spacing: -0.03em;
+            font-family: var(--font-display);
+            font-size: 1.7rem;
+            font-weight: 700;
             color: var(--ink);
-            line-height: 1.1;
+            line-height: 1.15;
             margin-bottom: 14px;
         }
 
         .post-excerpt {
-            font-size: 0.85rem;
-            font-weight: 300;
+            font-size: 0.94rem;
             color: var(--muted);
-            line-height: 1.8;
+            line-height: 1.75;
             flex: 1;
-            margin-bottom: 28px;
+            margin-bottom: 24px;
         }
 
         .post-meta {
             display: flex;
             align-items: center;
             justify-content: space-between;
+            padding-top: 16px;
+            border-top: 1px solid var(--border);
         }
 
         .post-date {
-            font-size: 0.68rem;
-            color: rgba(11, 18, 32, 0.45);
-            letter-spacing: 0.05em;
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            color: var(--dim);
         }
 
         .read-link {
+            font-family: var(--font-mono);
             font-size: 0.78rem;
             font-weight: 600;
-            color: var(--accent);
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            transition: gap 0.25s;
+            color: var(--teal);
         }
 
-        .featured-post:hover .read-link {
-            gap: 10px;
-        }
-
-        /* Grid posts */
         .posts-grid {
             display: grid;
             grid-template-columns: repeat(3, 1fr);
-            gap: 1px;
-            background: rgba(11, 18, 32, 0.10);
-            margin-top: 1px;
+            gap: 20px;
         }
 
         .post-card {
-            background: rgba(255, 255, 255, 0.82);
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            overflow: hidden;
             text-decoration: none;
             color: var(--ink);
             display: flex;
             flex-direction: column;
-            transition: all 0.25s;
+            transition: transform 0.25s ease, border-color 0.25s ease;
         }
 
         .post-card:hover {
-            background: #ffffff;
-            box-shadow: inset 0 0 0 1px rgba(109, 40, 217, 0.10);
+            transform: translateY(-3px);
+            border-color: var(--teal-border);
         }
 
         .post-card-img {
             width: 100%;
-            height: 210px;
+            height: 200px;
             object-fit: cover;
             display: block;
-            background: #000;
+            background: #09080d;
         }
 
         .post-card-placeholder {
             width: 100%;
-            height: 210px;
-            background: linear-gradient(135deg, #eef0ff, #fff1f4);
+            height: 200px;
+            background: linear-gradient(135deg, #1b1526, #101d24);
         }
 
         .post-card-body {
-            padding: 28px;
+            padding: 24px;
             flex: 1;
             display: flex;
             flex-direction: column;
         }
 
         .post-card-title {
-            font-family: 'Outfit', sans-serif;
-            font-size: 1rem;
-            font-weight: 800;
-            letter-spacing: -0.02em;
+            font-family: var(--font-display);
+            font-size: 1.12rem;
+            font-weight: 700;
             color: var(--ink);
             line-height: 1.25;
             margin-bottom: 10px;
         }
 
         .post-card-excerpt {
-            font-size: 0.8rem;
-            font-weight: 300;
+            font-size: 0.86rem;
             color: var(--muted);
-            line-height: 1.7;
+            line-height: 1.65;
             flex: 1;
-            margin-bottom: 20px;
+            margin-bottom: 18px;
         }
 
         .post-card-footer {
             display: flex;
             justify-content: space-between;
             align-items: center;
+            padding-top: 12px;
+            border-top: 1px solid var(--border);
         }
 
-        .loading {
-            text-align: center;
-            padding: 80px 20px;
-            color: var(--muted);
-            font-size: 0.78rem;
-            letter-spacing: 0.2em;
-            text-transform: uppercase;
-        }
-
+        .loading,
         .no-posts {
             text-align: center;
-            padding: 80px 20px;
+            padding: 72px 20px;
             color: var(--muted);
-            font-size: 0.9rem;
+            font-family: var(--font-mono);
+            font-size: 0.82rem;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
         }
 
         @media (max-width: 900px) {
             .blog-body {
-                padding: 48px 24px 80px;
+                padding: 40px 24px 80px;
             }
 
             .featured-post {
@@ -254,11 +222,11 @@
 
             .featured-img,
             .featured-img-placeholder {
-                height: 260px;
+                height: 250px;
             }
 
             .featured-body {
-                padding: 32px 24px;
+                padding: 28px 24px;
                 border-left: none;
                 border-top: 1px solid var(--border);
             }
@@ -268,149 +236,138 @@
             }
         }
     </style>
-    <meta name="theme-color" content="#0a0a0c">
 </head>
 
 <body>
     <nav id="nav" class="solid">
         <a href="/" class="nav-brand" aria-label="Beckllen Creative home">
-            <span style="font-family:'Sora',system-ui;font-weight:800;letter-spacing:-0.02em;">Beckllen</span>
-            <span style="font-family:'Sora',system-ui;font-weight:700;letter-spacing:-0.02em;opacity:0.7;">Creative</span>
+            <span class="nav-brand-mark" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                    <rect x="3" y="4" width="18" height="16" rx="2.5"></rect>
+                    <circle cx="12" cy="12" r="3.5"></circle>
+                </svg>
+            </span>
+            <span class="nav-brand-text"><strong>Beckllen</strong><span>Creative</span></span>
         </a>
         <div class="nav-links">
-            <a href="/story">Work</a>
-            <a href="/testimonials">Results</a>
-            <a href="/blog" class="active">Insights</a>
-            <a href="/about">About</a>
+            <a href="/story">Films</a>
+            <a href="/about">Studio</a>
+            <a href="/testimonials">Praise</a>
+            <a href="/blog" class="active">Journal</a>
         </div>
-        <a href="/contactus" class="nav-cta">Contact</a>
+        <div class="nav-right">
+            <span class="nav-tc"><span class="nav-tc-dot"></span><span id="nav-timecode">00:14:08:12</span></span>
+            <a href="/contactus" class="nav-cta">Start a Film</a>
+        </div>
         <button class="hamburger" id="hamburger" aria-label="Menu"><span></span><span></span><span></span></button>
     </nav>
     <div class="mobile-menu" id="mobile-menu">
-        <a href="/story">Work</a>
-        <a href="/testimonials">Results</a>
-        <a href="/blog">Insights</a>
-        <a href="/about">About</a>
-        <a href="/contactus">Contact</a>
+        <a href="/story">Films</a>
+        <a href="/about">Studio</a>
+        <a href="/testimonials">Praise</a>
+        <a href="/blog">Journal</a>
+        <a href="/contactus">Start a Film</a>
     </div>
+
     <div class="page-header">
-        <div class="page-eyebrow">Insights</div>
-        <h1 class="page-title">Stories worth reading.</h1>
-        <p class="page-lead">Short‑form strategy, hooks, retention, and production systems—built for local businesses
-            that want consistent growth.</p>
+        <div class="page-eyebrow">Studio Journal</div>
+        <h1 class="page-title">Dispatches from<br>the soundstage.</h1>
+        <p class="page-lead">Process notes on armature engineering, shooting on twos, stylized 3D look-dev, and lighting worlds built at 1:6 scale.</p>
     </div>
     <div class="page-divider"></div>
+
     <div class="blog-body">
         <div id="featured-container"></div>
         <div id="posts-grid" class="posts-grid" style="display:none"></div>
-        <div id="loading" class="loading">Loading stories…</div>
-        <div id="no-posts" class="no-posts" style="display:none">No posts yet — check back soon.</div>
+        <div id="loading" class="loading">Loading dispatches…</div>
+        <div id="no-posts" class="no-posts" style="display:none">No dispatches yet — check back soon.</div>
     </div>
+
     <footer>
         <div class="footer-inner">
             <div class="footer-brand">
                 <span class="footer-name">Beckllen Creative</span>
-                <p>Short‑form video marketing for local businesses on TikTok, Shorts, and Reels.</p>
+                <p>Independent 3D &amp; stop-motion animation film studio crafting tactile worlds, characters, and cinema.</p>
             </div>
             <div class="footer-links">
-                <a href="/about">About Us</a>
-                <a href="/story">Work</a>
-                <a href="/blog">Insights</a>
-                <a href="/testimonials">Testimonials</a>
+                <a href="/story">Films</a>
+                <a href="/about">Studio</a>
+                <a href="/testimonials">Praise</a>
+                <a href="/blog">Journal</a>
                 <a href="/contactus">Contact</a>
                 <a href="/privacypolicy">Privacy Policy</a>
             </div>
             <div class="footer-social" aria-label="Beckllen Creative social media">
-                <a href="https://www.instagram.com/beckllencreative/" target="_blank" rel="noopener noreferrer"
-                    aria-label="Instagram">
+                <a href="https://www.instagram.com/beckllencreative/" target="_blank" rel="noopener noreferrer" aria-label="Instagram">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                         <rect x="3.5" y="3.5" width="17" height="17" rx="5"></rect>
                         <circle cx="12" cy="12" r="4"></circle>
                         <circle cx="17.4" cy="6.6" r="0.9" fill="currentColor" stroke="none"></circle>
                     </svg>
                 </a>
-                <a href="https://bsky.app/profile/beckllencreative.bsky.social" target="_blank"
-                    rel="noopener noreferrer" aria-label="Bluesky">
+                <a href="https://bsky.app/profile/beckllencreative.bsky.social" target="_blank" rel="noopener noreferrer" aria-label="Bluesky">
                     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                        <path
-                            d="M12 11.2c1.9-3.2 4.7-5.3 7.3-6.6.9-.4 1.7.5 1.4 1.4-1 2.9-2.9 5.8-5.8 7.7 1.9-.3 3.7.3 5.1 1.7.7.7.3 1.9-.7 2-2.5.2-4.4-.7-5.8-2.2.4 1.8.2 3.8-.6 5.8-.3.8-1.5.8-1.8 0-.8-2-.9-4-.5-5.8-1.4 1.5-3.3 2.4-5.8 2.2-1-.1-1.4-1.3-.7-2 1.4-1.4 3.2-2 5.1-1.7-2.9-1.9-4.8-4.8-5.8-7.7C3 5.1 3.8 4.2 4.7 4.6c2.6 1.3 5.4 3.4 7.3 6.6Z">
-                        </path>
+                        <path d="M12 11.2c1.9-3.2 4.7-5.3 7.3-6.6.9-.4 1.7.5 1.4 1.4-1 2.9-2.9 5.8-5.8 7.7 1.9-.3 3.7.3 5.1 1.7.7.7.3 1.9-.7 2-2.5.2-4.4-.7-5.8-2.2.4 1.8.2 3.8-.6 5.8-.3.8-1.5.8-1.8 0-.8-2-.9-4-.5-5.8-1.4 1.5-3.3 2.4-5.8 2.2-1-.1-1.4-1.3-.7-2 1.4-1.4 3.2-2 5.1-1.7-2.9-1.9-4.8-4.8-5.8-7.7C3 5.1 3.8 4.2 4.7 4.6c2.6 1.3 5.4 3.4 7.3 6.6Z"></path>
                     </svg>
                 </a>
-                <a href="https://www.facebook.com/profile.php?id=61587787863847" target="_blank" rel="noopener noreferrer"
-                    aria-label="Facebook">
+                <a href="https://www.facebook.com/profile.php?id=61587787863847" target="_blank" rel="noopener noreferrer" aria-label="Facebook">
                     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                        <path
-                            d="M13.5 21v-7h2.4l.4-2.8h-2.8V9.5c0-.8.2-1.4 1.4-1.4h1.5V5.6c-.3 0-1.2-.1-2.2-.1-2.2 0-3.7 1.3-3.7 3.9v1.8H8v2.8h2.5v7h3Z">
-                        </path>
+                        <path d="M13.5 21v-7h2.4l.4-2.8h-2.8V9.5c0-.8.2-1.4 1.4-1.4h1.5V5.6c-.3 0-1.2-.1-2.2-.1-2.2 0-3.7 1.3-3.7 3.9v1.8H8v2.8h2.5v7h3Z"></path>
                     </svg>
                 </a>
             </div>
         </div>
         <div class="footer-bottom">
             <span>&copy; 2026 Beckllen Creative. All rights reserved.</span>
-            <span class="footer-tag">Short‑Form Video Marketing</span>
+            <span class="footer-tag">3D &amp; Stop-Motion Animation Studio</span>
         </div>
     </footer>
-    <script>
-        const btn = document.getElementById('hamburger'), menu = document.getElementById('mobile-menu');
-        btn.addEventListener('click', () => { btn.classList.toggle('open'); menu.classList.toggle('open'); });
-        menu.querySelectorAll('a').forEach(a => a.addEventListener('click', () => { btn.classList.remove('open'); menu.classList.remove('open'); }));
-    </script>
+
     <script type="module">
+        import { initNavigation } from './studio.js?v=20261217';
         import { createClient } from 'https://esm.sh/@sanity/client';
 
-        // Fill these in with your Sanity project values.
-        const SANITY_CONFIG = {
-            projectId: '1bc130p1',
-            dataset: 'production',
-            apiVersion: '2024-02-24',
-            useCdn: true
-        };
+        initNavigation();
 
-        // Optional: set this to your public post URL base if posts live elsewhere.
-        // Example: 'https://yourdomain.com/blog'
+        const SANITY_CONFIG = { projectId: '1bc130p1', dataset: 'production', apiVersion: '2024-02-24', useCdn: true };
         const BLOG_POST_BASE_URL = '/article?slug=';
-
         const FALLBACK_POSTS = [
             {
-                slug: 'story-first-branding',
-                title: 'Why Story-First Branding Converts Better Than Features',
-                excerpt: 'People remember emotion first, details second. Here is how to structure your brand story so it drives real action.',
-                category: 'Strategy',
-                date: '2026-02-01'
+                slug: 'why-shooting-on-twos-feels-alive',
+                title: 'Why Shooting on Twos Still Beats Hyper-Smooth 60fps',
+                excerpt: 'At 12 frames per second, the human brain fills in weight, intention, and charm—even inside pure 3D CG pipelines.',
+                category: 'Animation Craft',
+                date: '2026-11-18',
+                image: './assets/hero-stage.jpg'
             },
             {
-                slug: 'hotel-video-mistakes',
-                title: '3 Video Mistakes Hotels Make (And How to Fix Them)',
-                excerpt: 'Most hospitality videos look polished but feel generic. These quick shifts make your property memorable.',
-                category: 'Hospitality',
-                date: '2026-01-24'
+                slug: '3d-printed-replacement-faces-guide',
+                title: 'Inside Our 12K Resin Replacement-Face Pipeline',
+                excerpt: 'How digital ZBrush sculpting and magnetic faceplates let stop-motion puppets act with subtle micro-expressions.',
+                category: 'Fabrication',
+                date: '2026-10-29',
+                image: './assets/studio-workbench.jpg'
             },
             {
-                slug: 'small-business-brand-film',
-                title: 'Do Small Businesses Need a Brand Film?',
-                excerpt: 'If you rely on trust and word of mouth, a short cinematic brand film can outperform endless promo posts.',
-                category: 'Creative',
-                date: '2026-01-16'
+                slug: 'tactile-shaders-in-3d-animation',
+                title: 'Making 3D CG Feel Like Painted Wood, Felt & Clay',
+                excerpt: 'Scanned thumbprints, cloth fuzz cards, and imperfect tungsten falloff turn cold polygons into miniature cinema.',
+                category: '3D Look-Dev',
+                date: '2026-10-12',
+                image: './assets/film-neon-koi.jpg'
             },
             {
-                slug: 'social-cuts-from-one-shoot',
-                title: 'How to Get 30 Social Clips from One Shoot Day',
-                excerpt: 'Plan one narrative shoot and repurpose it intelligently across reels, stories, and campaign content.',
-                category: 'Production',
-                date: '2026-01-09'
+                slug: 'lighting-miniature-sets-like-imax',
+                title: 'Lighting 1:6 Miniature Sets Like Full-Scale Cinema',
+                excerpt: 'Why tiny practical bulbs, diffusion flags, and depth-of-field discipline sell scale better than any filter.',
+                category: 'Cinematography',
+                date: '2026-09-22',
+                image: './assets/film-night-train.jpg'
             }
         ];
 
-        const hasSanityConfig = SANITY_CONFIG.projectId && SANITY_CONFIG.projectId !== 'YOUR_SANITY_PROJECT_ID';
-        const client = hasSanityConfig ? createClient(SANITY_CONFIG) : null;
-
+        const client = createClient(SANITY_CONFIG);
         const fmt = d => d ? new Date(d).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : '';
-        const getPostUrl = slug =>
-            BLOG_POST_BASE_URL
-                ? `${BLOG_POST_BASE_URL}${slug}`
-                : `#`;
 
         function render(posts) {
             const featEl = document.getElementById('featured-container');
@@ -428,17 +385,17 @@
 
             const [first, ...rest] = posts;
             featEl.innerHTML = `
-                <a href="${getPostUrl(first.slug)}" class="featured-post">
+                <a href="${BLOG_POST_BASE_URL}${first.slug}" class="featured-post">
                     ${first.image
                     ? `<img src="${first.image}" class="featured-img" alt="${first.title}">`
-                    : `<div class="featured-img-placeholder"><span>Featured Story</span></div>`}
+                    : `<div class="featured-img-placeholder">Featured Dispatch</div>`}
                     <div class="featured-body">
-                        <span class="post-tag">${first.category || 'Editorial'}</span>
+                        <span class="post-tag">${first.category || 'Studio Note'}</span>
                         <h2 class="featured-title">${first.title}</h2>
                         <p class="post-excerpt">${first.excerpt || ''}</p>
                         <div class="post-meta">
                             <span class="post-date">${fmt(first.date)}</span>
-                            <span class="read-link">Read →</span>
+                            <span class="read-link">Read dispatch →</span>
                         </div>
                     </div>
                 </a>`;
@@ -446,17 +403,17 @@
             if (rest.length) {
                 gridEl.style.display = 'grid';
                 gridEl.innerHTML = rest.map(p => `
-                    <a href="${getPostUrl(p.slug)}" class="post-card">
+                    <a href="${BLOG_POST_BASE_URL}${p.slug}" class="post-card">
                         ${p.image
                         ? `<img src="${p.image}" class="post-card-img" alt="${p.title}">`
                         : `<div class="post-card-placeholder"></div>`}
                         <div class="post-card-body">
-                            <span class="post-tag">${p.category || 'Editorial'}</span>
+                            <span class="post-tag">${p.category || 'Studio Note'}</span>
                             <h3 class="post-card-title">${p.title}</h3>
                             <p class="post-card-excerpt">${(p.excerpt || '').substring(0, 140)}</p>
                             <div class="post-card-footer">
                                 <span class="post-date">${fmt(p.date)}</span>
-                                <span class="read-link" style="color:var(--accent);font-size:0.78rem;font-weight:600">→</span>
+                                <span class="read-link">→</span>
                             </div>
                         </div>
                     </a>`).join('');
@@ -466,11 +423,6 @@
         }
 
         async function load() {
-            if (!client) {
-                render(FALLBACK_POSTS);
-                return;
-            }
-
             try {
                 const posts = await client.fetch(`
                     *[_type == "post"] | order(coalesce(publishedAt, _createdAt) desc) {
@@ -480,11 +432,7 @@
                         "category": categories[0]->title,
                         "date": coalesce(publishedAt, _createdAt)
                     }`);
-                if (!posts?.length) {
-                    render(FALLBACK_POSTS);
-                    return;
-                }
-                render(posts);
+                render(posts?.length ? posts : FALLBACK_POSTS);
             } catch (e) {
                 console.error(e);
                 render(FALLBACK_POSTS);

@@ -5,121 +5,81 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description"
-        content="See our work: short-form video marketing and story-led content for local businesses on TikTok, YouTube Shorts, and Instagram Reels.">
+        content="Explore the Beckllen Creative filmography: stop-motion shorts, stylized 3D CG animation, hybrid commercials, and miniature R&D.">
     <meta name="robots" content="index,follow">
-    <title>Work | Beckllen Creative</title>
+    <title>Films | Beckllen Creative</title>
     <link rel="canonical" href="https://beckllencreative.com/story">
-    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap"
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=Syne:wght@600;700;800&display=swap"
         rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=20260228">
-    <meta name="theme-color" content="#0a0a0c">
+    <link rel="stylesheet" href="style.css?v=20261217">
+    <meta name="theme-color" content="#0b0a0f">
 
     <style>
-        .testimonials-wrap {
-            padding: 72px 56px 120px;
-            max-width: 1280px;
-            margin: 0 auto;
-        }
-
-        .testimonial-list {
-            display: grid;
-            grid-template-columns: 1fr;
-            gap: 1px;
-            background: var(--border);
-        }
-
-        .testimonial-row {
-            display: grid;
-            grid-template-columns: 320px 1fr;
-            background: rgba(255, 255, 255, 0.01);
-            transition: background 0.3s;
-        }
-
-        .testimonial-row:hover {
-            background: rgba(255, 255, 255, 0.03);
-        }
-
-        .testimonial-img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            filter: grayscale(1);
-            opacity: 0.8;
-            transition: all 0.5s;
-        }
-
-        .testimonial-row:hover .testimonial-img {
-            filter: grayscale(0.5);
-            opacity: 1;
-        }
-
-        .testimonial-content {
-            padding: 64px 80px;
+        .filter-bar {
+            max-width: 1200px;
+            margin: 0 auto 36px;
             display: flex;
-            flex-direction: column;
-            justify-content: center;
-            gap: 32px;
-            border-left: 1px solid var(--border);
+            flex-wrap: wrap;
+            gap: 10px;
         }
 
-        .testimonial-quote {
-            font-size: 1.5rem;
-            font-weight: 300;
-            line-height: 1.5;
-            color: var(--ink);
-            font-style: italic;
-        }
-
-        .testimonial-meta {
-            display: flex;
-            flex-direction: column;
-            gap: 4px;
-        }
-
-        .testimonial-name {
-            font-size: 1rem;
-            font-weight: 800;
-            color: var(--ink);
-        }
-
-        .testimonial-role {
-            font-size: 0.65rem;
-            font-weight: 700;
-            letter-spacing: 0.22em;
+        .filter-pill {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            color: var(--muted);
+            font-family: var(--font-mono);
+            font-size: 0.74rem;
+            font-weight: 600;
+            letter-spacing: 0.1em;
             text-transform: uppercase;
-            color: var(--accent);
+            padding: 10px 18px;
+            border-radius: 999px;
+            cursor: pointer;
+            transition: all 0.2s ease;
         }
 
-        @media (max-width: 900px) {
-            .testimonial-row {
+        .filter-pill:hover {
+            border-color: var(--border-strong);
+            color: var(--ink);
+        }
+
+        .filter-pill.active {
+            background: linear-gradient(135deg, var(--accent), var(--accent-2));
+            border-color: transparent;
+            color: var(--paper-ink);
+        }
+
+        .films-wrap {
+            padding: 56px 48px 110px;
+        }
+
+        .films-grid {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 24px;
+        }
+
+        @media (max-width: 860px) {
+            .films-wrap {
+                padding: 40px 24px 80px;
+            }
+
+            .films-grid {
                 grid-template-columns: 1fr;
-            }
-
-            .testimonial-img {
-                height: 300px;
-            }
-
-            .testimonial-content {
-                padding: 40px 24px;
-                border-left: none;
-                border-top: 1px solid var(--border);
-            }
-
-            .testimonial-quote {
-                font-size: 1.25rem;
-            }
-
-            .testimonials-wrap {
-                padding: 48px 24px 80px;
             }
         }
     </style>
+
+    <!-- Google tag (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-X8LZM6GJ22"></script>
     <script>
         window.dataLayer = window.dataLayer || [];
         function gtag() { dataLayer.push(arguments); }
         gtag('js', new Date());
-
         gtag('config', 'G-X8LZM6GJ22');
     </script>
 </head>
@@ -127,94 +87,177 @@
 <body>
     <nav id="nav" class="solid">
         <a href="/" class="nav-brand" aria-label="Beckllen Creative home">
-            <span style="font-family:'Sora',system-ui;font-weight:800;letter-spacing:-0.02em;">Beckllen</span>
-            <span style="font-family:'Sora',system-ui;font-weight:700;letter-spacing:-0.02em;opacity:0.7;">Creative</span>
+            <span class="nav-brand-mark" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                    <rect x="3" y="4" width="18" height="16" rx="2.5"></rect>
+                    <circle cx="12" cy="12" r="3.5"></circle>
+                </svg>
+            </span>
+            <span class="nav-brand-text"><strong>Beckllen</strong><span>Creative</span></span>
         </a>
         <div class="nav-links">
-            <a href="/story" class="active">Work</a>
-            <a href="/testimonials">Results</a>
-            <a href="/blog">Insights</a>
-            <a href="/about">About</a>
+            <a href="/story" class="active">Films</a>
+            <a href="/about">Studio</a>
+            <a href="/testimonials">Praise</a>
+            <a href="/blog">Journal</a>
         </div>
-        <a href="/contactus" class="nav-cta">Contact</a>
+        <div class="nav-right">
+            <span class="nav-tc"><span class="nav-tc-dot"></span><span id="nav-timecode">00:14:08:12</span></span>
+            <a href="/contactus" class="nav-cta">Start a Film</a>
+        </div>
         <button class="hamburger" id="hamburger" aria-label="Menu"><span></span><span></span><span></span></button>
     </nav>
     <div class="mobile-menu" id="mobile-menu">
-        <a href="/story">Work</a>
-        <a href="/testimonials">Results</a>
-        <a href="/blog">Insights</a>
-        <a href="/about">About</a>
-        <a href="/contactus">Contact</a>
+        <a href="/story">Films</a>
+        <a href="/about">Studio</a>
+        <a href="/testimonials">Praise</a>
+        <a href="/blog">Journal</a>
+        <a href="/contactus">Start a Film</a>
     </div>
 
     <div class="page-header">
-        <div class="page-eyebrow">Work</div>
-        <h1 class="page-title">Short‑form that<br>feels native.</h1>
-        <p class="page-lead">A snapshot of our style: hook‑first edits, clean captions, and story‑led moments built for
-            TikTok, Shorts, and Reels.</p>
+        <div class="page-eyebrow">Filmography &amp; Slate</div>
+        <h1 class="page-title">Selected works<br>across stage &amp; CG.</h1>
+        <p class="page-lead">Filter by technique and click any production to inspect camera scale, frame cadence, puppet rigs, and compositing workflows.</p>
     </div>
     <div class="page-divider"></div>
 
-    <section class="testimonials-wrap">
-        <div class="testimonial-list">
-            <!-- Stories will be added here -->
-            <p class="page-lead" style="text-align: center; max-width: 36rem; margin: 0 auto;">More examples coming soon.
-                Want a free content plan? <a href="/contactus">Get in touch</a>.</p>
+    <section class="films-wrap">
+        <div class="filter-bar" role="tablist" aria-label="Filter films by animation discipline">
+            <button type="button" class="filter-pill active" data-filter="all">All Productions</button>
+            <button type="button" class="filter-pill" data-filter="stop-motion">Stop-Motion</button>
+            <button type="button" class="filter-pill" data-filter="3d-cg">3D CG</button>
+            <button type="button" class="filter-pill" data-filter="hybrid">Hybrid &amp; R&amp;D</button>
+        </div>
+        <div id="films-grid" class="films-grid"></div>
+    </section>
+
+    <section class="cta-section">
+        <div class="cta-block">
+            <div>
+                <h2>Want to put your story on our stage?</h2>
+                <p>Tell us your runtime, audience, and dream visual style. We’ll map out a custom animation treatment.</p>
+            </div>
+            <div class="cta-right">
+                <a href="/contactus" class="btn-primary">Pitch a Project →</a>
+                <span class="cta-note">Stop-Motion • Stylized 3D • Hybrid</span>
+            </div>
         </div>
     </section>
+
+    <!-- FILM MODAL -->
+    <div id="film-modal" class="film-modal" role="dialog" aria-modal="true" aria-labelledby="modal-film-title">
+        <div class="film-modal-dialog">
+            <div class="film-modal-media">
+                <img id="modal-film-img" src="" alt="">
+                <button type="button" id="film-modal-close" class="film-modal-close" aria-label="Close modal">&times;</button>
+            </div>
+            <div class="film-modal-body">
+                <span id="modal-film-badge" class="badge-tech warm" style="display:inline-block;margin-bottom:12px;"></span>
+                <h2 id="modal-film-title" style="font-size:1.8rem;margin-bottom:10px;"></h2>
+                <p id="modal-film-desc" style="color:var(--muted);line-height:1.75;"></p>
+                <div class="film-modal-specs">
+                    <div><span>Cadence</span><strong id="modal-film-fps"></strong></div>
+                    <div><span>Scale</span><strong id="modal-film-scale"></strong></div>
+                    <div><span>Pipeline</span><strong id="modal-film-pipeline"></strong></div>
+                    <div><span>Runtime</span><strong id="modal-film-duration"></strong></div>
+                </div>
+                <a href="/contactus" class="btn-primary">Commission Something Like This →</a>
+            </div>
+        </div>
+    </div>
 
     <footer>
         <div class="footer-inner">
             <div class="footer-brand">
                 <span class="footer-name">Beckllen Creative</span>
-                <p>Short‑form video marketing for local businesses on TikTok, Shorts, and Reels.</p>
+                <p>Independent 3D &amp; stop-motion animation film studio crafting tactile worlds, characters, and cinema.</p>
             </div>
             <div class="footer-links">
-                <a href="/about">About Us</a>
-                <a href="/story">Work</a>
-                <a href="/blog">Insights</a>
-                <a href="/testimonials">Testimonials</a>
+                <a href="/story">Films</a>
+                <a href="/about">Studio</a>
+                <a href="/testimonials">Praise</a>
+                <a href="/blog">Journal</a>
                 <a href="/contactus">Contact</a>
                 <a href="/privacypolicy">Privacy Policy</a>
             </div>
             <div class="footer-social" aria-label="Beckllen Creative social media">
-                <a href="https://www.instagram.com/beckllencreative/" target="_blank" rel="noopener noreferrer"
-                    aria-label="Instagram">
+                <a href="https://www.instagram.com/beckllencreative/" target="_blank" rel="noopener noreferrer" aria-label="Instagram">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                         <rect x="3.5" y="3.5" width="17" height="17" rx="5"></rect>
                         <circle cx="12" cy="12" r="4"></circle>
                         <circle cx="17.4" cy="6.6" r="0.9" fill="currentColor" stroke="none"></circle>
                     </svg>
                 </a>
-                <a href="https://bsky.app/profile/beckllencreative.bsky.social" target="_blank"
-                    rel="noopener noreferrer" aria-label="Bluesky">
+                <a href="https://bsky.app/profile/beckllencreative.bsky.social" target="_blank" rel="noopener noreferrer" aria-label="Bluesky">
                     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                        <path
-                            d="M12 11.2c1.9-3.2 4.7-5.3 7.3-6.6.9-.4 1.7.5 1.4 1.4-1 2.9-2.9 5.8-5.8 7.7 1.9-.3 3.7.3 5.1 1.7.7.7.3 1.9-.7 2-2.5.2-4.4-.7-5.8-2.2.4 1.8.2 3.8-.6 5.8-.3.8-1.5.8-1.8 0-.8-2-.9-4-.5-5.8-1.4 1.5-3.3 2.4-5.8 2.2-1-.1-1.4-1.3-.7-2 1.4-1.4 3.2-2 5.1-1.7-2.9-1.9-4.8-4.8-5.8-7.7C3 5.1 3.8 4.2 4.7 4.6c2.6 1.3 5.4 3.4 7.3 6.6Z">
-                        </path>
+                        <path d="M12 11.2c1.9-3.2 4.7-5.3 7.3-6.6.9-.4 1.7.5 1.4 1.4-1 2.9-2.9 5.8-5.8 7.7 1.9-.3 3.7.3 5.1 1.7.7.7.3 1.9-.7 2-2.5.2-4.4-.7-5.8-2.2.4 1.8.2 3.8-.6 5.8-.3.8-1.5.8-1.8 0-.8-2-.9-4-.5-5.8-1.4 1.5-3.3 2.4-5.8 2.2-1-.1-1.4-1.3-.7-2 1.4-1.4 3.2-2 5.1-1.7-2.9-1.9-4.8-4.8-5.8-7.7C3 5.1 3.8 4.2 4.7 4.6c2.6 1.3 5.4 3.4 7.3 6.6Z"></path>
                     </svg>
                 </a>
-                <a href="https://www.facebook.com/profile.php?id=61587787863847" target="_blank"
-                    rel="noopener noreferrer" aria-label="Facebook">
+                <a href="https://www.facebook.com/profile.php?id=61587787863847" target="_blank" rel="noopener noreferrer" aria-label="Facebook">
                     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                        <path
-                            d="M13.5 21v-7h2.4l.4-2.8h-2.8V9.5c0-.8.2-1.4 1.4-1.4h1.5V5.6c-.3 0-1.2-.1-2.2-.1-2.2 0-3.7 1.3-3.7 3.9v1.8H8v2.8h2.5v7h3Z">
-                        </path>
+                        <path d="M13.5 21v-7h2.4l.4-2.8h-2.8V9.5c0-.8.2-1.4 1.4-1.4h1.5V5.6c-.3 0-1.2-.1-2.2-.1-2.2 0-3.7 1.3-3.7 3.9v1.8H8v2.8h2.5v7h3Z"></path>
                     </svg>
                 </a>
             </div>
         </div>
         <div class="footer-bottom">
             <span>&copy; 2026 Beckllen Creative. All rights reserved.</span>
-            <span class="footer-tag">Short‑Form Video Marketing</span>
+            <span class="footer-tag">3D &amp; Stop-Motion Animation Studio</span>
         </div>
     </footer>
 
-    <script>
-        const btn = document.getElementById('hamburger');
-        const menu = document.getElementById('mobile-menu');
-        btn.addEventListener('click', () => { btn.classList.toggle('open'); menu.classList.toggle('open'); });
-        menu.querySelectorAll('a').forEach(a => a.addEventListener('click', () => { btn.classList.remove('open'); menu.classList.remove('open'); }));
+    <script type="module">
+        import { STUDIO_FILMS, initNavigation, initFilmModal } from './studio.js?v=20261217';
+        initNavigation();
+
+        const grid = document.getElementById('films-grid');
+        const pills = document.querySelectorAll('.filter-pill');
+
+        function renderFilms(filter) {
+            const list = filter === 'all' ? STUDIO_FILMS : STUDIO_FILMS.filter(f => f.category === filter);
+            grid.innerHTML = list.map(f => `
+                <article class="slate-card" data-film-id="${f.id}" tabindex="0" role="button" aria-label="Inspect ${f.title}">
+                    <div class="slate-thumb">
+                        <img src="${f.image}" alt="${f.title}">
+                        <div class="slate-badges">
+                            <span class="badge-tech ${f.badgeTone}">${f.badge}</span>
+                            <span class="badge-tech">${f.fps}</span>
+                        </div>
+                    </div>
+                    <div class="slate-body">
+                        <div class="slate-meta">${f.year} • ${f.format} • ${f.scale}</div>
+                        <h2 class="slate-title">${f.title}</h2>
+                        <p class="slate-desc">${f.summary}</p>
+                        <div class="slate-foot">
+                            <span>${f.pipeline}</span>
+                            <span>Inspect breakdown →</span>
+                        </div>
+                    </div>
+                </article>
+            `).join('');
+
+            grid.querySelectorAll('[data-film-id]').forEach(el => {
+                el.addEventListener('click', () => window.openFilmModal(el.getAttribute('data-film-id')));
+                el.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        window.openFilmModal(el.getAttribute('data-film-id'));
+                    }
+                });
+            });
+        }
+
+        initFilmModal();
+        renderFilms('all');
+
+        pills.forEach(p => {
+            p.addEventListener('click', () => {
+                pills.forEach(b => b.classList.remove('active'));
+                p.classList.add('active');
+                renderFilms(p.dataset.filter);
+            });
+        });
     </script>
 </body>
 

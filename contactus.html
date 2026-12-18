@@ -5,13 +5,16 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description"
-        content="Contact Beckllen Creative — get a short-form video plan for TikTok, YouTube Shorts, and Instagram Reels tailored to your local business.">
+        content="Commission a 3D or stop-motion animated film, commercial spot, music video, or title sequence with Beckllen Creative.">
     <meta name="robots" content="index,follow">
-    <title>Contact | Beckllen Creative</title>
+    <title>Start a Film | Beckllen Creative</title>
     <link rel="canonical" href="https://beckllencreative.com/contactus">
-    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap"
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=Syne:wght@600;700;800&display=swap"
         rel="stylesheet">
-    <link rel="stylesheet" href="./style.css?v=20260228">
+    <link rel="stylesheet" href="./style.css?v=20261217">
+    <meta name="theme-color" content="#0b0a0f">
 
     <!-- Google tag (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-X8LZM6GJ22"></script>
@@ -19,44 +22,43 @@
         window.dataLayer = window.dataLayer || [];
         function gtag() { dataLayer.push(arguments); }
         gtag('js', new Date());
-
         gtag('config', 'G-X8LZM6GJ22');
     </script>
 
     <style>
         .contact-grid {
             display: grid;
-            grid-template-columns: 1fr 1.5fr;
-            gap: 80px;
-            max-width: 1280px;
+            grid-template-columns: 0.9fr 1.4fr;
+            gap: 64px;
+            max-width: 1200px;
             margin: 0 auto;
-            padding: 72px 56px 120px;
+            padding: 64px 48px 110px;
             align-items: start;
         }
 
         .contact-info {
             display: flex;
             flex-direction: column;
-            gap: 40px;
+            gap: 32px;
         }
 
         .info-block {
             display: flex;
             flex-direction: column;
-            gap: 6px;
+            gap: 8px;
         }
 
         .info-label {
-            font-size: 0.62rem;
-            font-weight: 700;
-            letter-spacing: 0.25em;
+            font-family: var(--font-mono);
+            font-size: 0.68rem;
+            font-weight: 600;
+            letter-spacing: 0.2em;
             text-transform: uppercase;
             color: var(--accent);
         }
 
         .info-val {
-            font-size: 0.95rem;
-            font-weight: 400;
+            font-size: 1rem;
             color: var(--ink);
         }
 
@@ -67,34 +69,34 @@
         }
 
         .info-val a:hover {
-            color: var(--accent);
+            color: var(--teal);
         }
 
         .contact-icons {
             display: flex;
             align-items: center;
             gap: 10px;
-            margin-top: 14px;
+            margin-top: 8px;
         }
 
         .contact-icons a {
-            width: 36px;
-            height: 36px;
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
             border: 1px solid var(--border);
+            background: var(--surface);
             color: var(--ink);
             display: inline-flex;
             align-items: center;
             justify-content: center;
             text-decoration: none;
-            transition: all 0.2s;
-            background: rgba(255, 255, 255, 0.75);
+            transition: border-color 0.2s, color 0.2s, transform 0.2s;
         }
 
         .contact-icons a:hover {
             border-color: var(--accent);
             color: var(--accent);
             transform: translateY(-2px);
-            box-shadow: var(--cyan-glow);
         }
 
         .contact-icons svg {
@@ -103,11 +105,13 @@
         }
 
         .form-card {
-            background: rgba(255, 255, 255, 0.02);
-            border: 1px solid var(--border);
-            padding: 52px;
+            background: var(--surface);
+            border: 1px solid var(--border-strong);
+            border-radius: var(--radius);
+            padding: 44px;
             position: relative;
-            box-shadow: var(--noir-shadow);
+            overflow: hidden;
+            box-shadow: var(--shadow);
         }
 
         .form-card::before {
@@ -116,21 +120,22 @@
             top: 0;
             left: 0;
             right: 0;
-            height: 2px;
-            background: linear-gradient(to right, var(--accent), transparent);
+            height: 3px;
+            background: linear-gradient(90deg, var(--accent), var(--teal));
         }
 
         .form-group {
             display: flex;
             flex-direction: column;
-            gap: 10px;
-            margin-bottom: 24px;
+            gap: 8px;
+            margin-bottom: 22px;
         }
 
         .form-group label {
-            font-size: 0.62rem;
-            font-weight: 700;
-            letter-spacing: 0.22em;
+            font-family: var(--font-mono);
+            font-size: 0.68rem;
+            font-weight: 600;
+            letter-spacing: 0.16em;
             text-transform: uppercase;
             color: var(--muted);
         }
@@ -138,95 +143,87 @@
         .form-group input,
         .form-group textarea,
         .form-group select {
-            background: rgba(255, 255, 255, 0.75);
-            border: 1px solid var(--border);
+            background: var(--bg);
+            border: 1px solid var(--border-strong);
             color: var(--ink);
-            padding: 14px 18px;
-            font-family: 'Outfit', sans-serif;
-            font-size: 0.9rem;
-            font-weight: 300;
-            transition: all 0.3s;
+            padding: 14px 16px;
+            font-family: var(--font-body);
+            font-size: 0.94rem;
+            border-radius: 10px;
             width: 100%;
             outline: none;
-            appearance: none;
-            border-radius: 4px;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .form-group input::placeholder,
+        .form-group textarea::placeholder {
+            color: var(--dim);
         }
 
         .form-group input:focus,
         .form-group textarea:focus,
         .form-group select:focus {
-            border-color: var(--accent);
-            background: rgba(255, 255, 255, 0.05);
-            box-shadow: 0 0 10px var(--accent-dim);
+            border-color: var(--teal);
+            box-shadow: 0 0 0 3px var(--teal-dim);
         }
 
         .form-group textarea {
             resize: vertical;
-            min-height: 150px;
+            min-height: 140px;
         }
 
         .form-row {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            gap: 20px;
+            gap: 18px;
         }
 
         .submit-btn {
             width: 100%;
-            background: var(--accent);
-            color: #fff;
+            background: linear-gradient(135deg, var(--accent), var(--accent-2));
+            color: var(--paper-ink);
             border: none;
-            padding: 18px;
-            font-family: 'Outfit', sans-serif;
-            font-size: 0.9rem;
-            font-weight: 800;
-            letter-spacing: 0.05em;
-            text-transform: uppercase;
+            padding: 16px 24px;
+            font-family: var(--font-display);
+            font-size: 0.95rem;
+            font-weight: 700;
+            letter-spacing: 0.03em;
             cursor: pointer;
-            transition: all 0.3s;
-            margin-top: 8px;
+            border-radius: 999px;
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: 12px;
-            border-radius: 4px;
+            gap: 10px;
+            transition: transform 0.2s, box-shadow 0.2s, filter 0.2s;
+            box-shadow: 0 14px 34px rgba(255, 107, 53, 0.25);
         }
 
         .submit-btn:hover {
-            background: #33e0ff;
             transform: translateY(-2px);
-            box-shadow: 0 5px 20px var(--accent-dim);
-        }
-
-        .submit-btn svg {
-            transition: transform 0.3s;
-        }
-
-        .submit-btn:hover svg {
-            transform: translateX(5px);
+            filter: brightness(1.05);
+            box-shadow: 0 18px 42px rgba(255, 107, 53, 0.36);
         }
 
         .success-msg {
             display: none;
-            background: rgba(0, 210, 255, 0.1);
-            color: var(--accent);
+            background: var(--teal-dim);
+            color: var(--teal);
             padding: 24px;
             text-align: center;
-            font-size: 0.95rem;
-            margin-top: 16px;
-            border: 1px solid var(--accent-dim);
-            border-radius: 4px;
+            font-size: 0.96rem;
+            border: 1px solid var(--teal-border);
+            border-radius: 12px;
         }
 
         @media (max-width: 900px) {
             .contact-grid {
                 grid-template-columns: 1fr;
-                gap: 56px;
-                padding: 48px 24px 80px;
+                gap: 44px;
+                padding: 40px 24px 80px;
             }
 
             .form-card {
-                padding: 36px 24px;
+                padding: 28px 22px;
             }
 
             .form-row {
@@ -234,194 +231,189 @@
             }
         }
     </style>
-    <meta name="theme-color" content="#0a0a0c">
 </head>
 
 <body>
     <nav id="nav" class="solid">
         <a href="/" class="nav-brand" aria-label="Beckllen Creative home">
-            <span style="font-family:'Sora',system-ui;font-weight:800;letter-spacing:-0.02em;">Beckllen</span>
-            <span style="font-family:'Sora',system-ui;font-weight:700;letter-spacing:-0.02em;opacity:0.7;">Creative</span>
+            <span class="nav-brand-mark" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                    <rect x="3" y="4" width="18" height="16" rx="2.5"></rect>
+                    <circle cx="12" cy="12" r="3.5"></circle>
+                </svg>
+            </span>
+            <span class="nav-brand-text"><strong>Beckllen</strong><span>Creative</span></span>
         </a>
         <div class="nav-links">
-            <a href="/story">Work</a>
-            <a href="/testimonials">Results</a>
-            <a href="/blog">Insights</a>
-            <a href="/about">About</a>
+            <a href="/story">Films</a>
+            <a href="/about">Studio</a>
+            <a href="/testimonials">Praise</a>
+            <a href="/blog">Journal</a>
         </div>
-        <a href="/contactus" class="nav-cta">Contact</a>
+        <div class="nav-right">
+            <span class="nav-tc"><span class="nav-tc-dot"></span><span id="nav-timecode">00:14:08:12</span></span>
+            <a href="/contactus" class="nav-cta">Start a Film</a>
+        </div>
         <button class="hamburger" id="hamburger" aria-label="Menu"><span></span><span></span><span></span></button>
     </nav>
     <div class="mobile-menu" id="mobile-menu">
-        <a href="/story">Work</a>
-        <a href="/testimonials">Results</a>
-        <a href="/blog">Insights</a>
-        <a href="/about">About</a>
-        <a href="/contactus">Contact</a>
+        <a href="/story">Films</a>
+        <a href="/about">Studio</a>
+        <a href="/testimonials">Praise</a>
+        <a href="/blog">Journal</a>
+        <a href="/contactus">Start a Film</a>
     </div>
+
     <div class="page-header">
-        <div class="page-eyebrow">Contact</div>
-        <h1 class="page-title">Get a<br>free plan.</h1>
-        <p class="page-lead">Tell us what you sell and where you’re located. We’ll send back a short‑form plan with
-            video ideas, hooks, and a simple shoot outline.</p>
+        <div class="page-eyebrow">Commission &amp; Pitch</div>
+        <h1 class="page-title">Let’s build<br>a world.</h1>
+        <p class="page-lead">Share your script, concept, or campaign brief. Our directors will respond with a tailored stop-motion, 3D CG, or hybrid treatment.</p>
     </div>
     <div class="page-divider"></div>
+
     <div class="contact-grid">
         <div class="contact-info">
             <div class="info-block">
-                <span class="info-label">Email</span>
+                <span class="info-label">Direct Studio Email</span>
                 <span class="info-val"><a href="mailto:hello@beckllencreative.com">hello@beckllencreative.com</a></span>
                 <div class="contact-icons" aria-label="Email and social links">
                     <a href="mailto:hello@beckllencreative.com" aria-label="Email Beckllen Creative">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
-                            aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                             <rect x="3" y="5" width="18" height="14" rx="2"></rect>
                             <path d="M3 7l9 6 9-6"></path>
                         </svg>
                     </a>
-                    <a href="https://www.instagram.com/beckllencreative/" target="_blank" rel="noopener noreferrer"
-                        aria-label="Instagram">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
-                            aria-hidden="true">
+                    <a href="https://www.instagram.com/beckllencreative/" target="_blank" rel="noopener noreferrer" aria-label="Instagram">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                             <rect x="3.5" y="3.5" width="17" height="17" rx="5"></rect>
                             <circle cx="12" cy="12" r="4"></circle>
                             <circle cx="17.4" cy="6.6" r="0.9" fill="currentColor" stroke="none"></circle>
                         </svg>
                     </a>
-                    <a href="https://bsky.app/profile/beckllencreative.bsky.social" target="_blank"
-                        rel="noopener noreferrer" aria-label="Bluesky">
+                    <a href="https://bsky.app/profile/beckllencreative.bsky.social" target="_blank" rel="noopener noreferrer" aria-label="Bluesky">
                         <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                            <path
-                                d="M12 11.2c1.9-3.2 4.7-5.3 7.3-6.6.9-.4 1.7.5 1.4 1.4-1 2.9-2.9 5.8-5.8 7.7 1.9-.3 3.7.3 5.1 1.7.7.7.3 1.9-.7 2-2.5.2-4.4-.7-5.8-2.2.4 1.8.2 3.8-.6 5.8-.3.8-1.5.8-1.8 0-.8-2-.9-4-.5-5.8-1.4 1.5-3.3 2.4-5.8 2.2-1-.1-1.4-1.3-.7-2 1.4-1.4 3.2-2 5.1-1.7-2.9-1.9-4.8-4.8-5.8-7.7C3 5.1 3.8 4.2 4.7 4.6c2.6 1.3 5.4 3.4 7.3 6.6Z">
-                            </path>
+                            <path d="M12 11.2c1.9-3.2 4.7-5.3 7.3-6.6.9-.4 1.7.5 1.4 1.4-1 2.9-2.9 5.8-5.8 7.7 1.9-.3 3.7.3 5.1 1.7.7.7.3 1.9-.7 2-2.5.2-4.4-.7-5.8-2.2.4 1.8.2 3.8-.6 5.8-.3.8-1.5.8-1.8 0-.8-2-.9-4-.5-5.8-1.4 1.5-3.3 2.4-5.8 2.2-1-.1-1.4-1.3-.7-2 1.4-1.4 3.2-2 5.1-1.7-2.9-1.9-4.8-4.8-5.8-7.7C3 5.1 3.8 4.2 4.7 4.6c2.6 1.3 5.4 3.4 7.3 6.6Z"></path>
                         </svg>
                     </a>
-                    <a href="https://www.facebook.com/profile.php?id=61587787863847" target="_blank" rel="noopener noreferrer"
-                        aria-label="Facebook">
+                    <a href="https://www.facebook.com/profile.php?id=61587787863847" target="_blank" rel="noopener noreferrer" aria-label="Facebook">
                         <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                            <path
-                                d="M13.5 21v-7h2.4l.4-2.8h-2.8V9.5c0-.8.2-1.4 1.4-1.4h1.5V5.6c-.3 0-1.2-.1-2.2-.1-2.2 0-3.7 1.3-3.7 3.9v1.8H8v2.8h2.5v7h3Z">
-                            </path>
+                            <path d="M13.5 21v-7h2.4l.4-2.8h-2.8V9.5c0-.8.2-1.4 1.4-1.4h1.5V5.6c-.3 0-1.2-.1-2.2-.1-2.2 0-3.7 1.3-3.7 3.9v1.8H8v2.8h2.5v7h3Z"></path>
                         </svg>
                     </a>
                 </div>
             </div>
+
             <div class="info-block">
-                <span class="info-label">Based In</span>
-                <span class="info-val">Available Nationwide</span>
+                <span class="info-label">Collaborating</span>
+                <span class="info-val">Worldwide &amp; Remote-Friendly Soundstage</span>
             </div>
+
             <div class="info-block">
-                <span class="info-label">Response Time</span>
+                <span class="info-label">Response Window</span>
                 <span class="info-val">Within 24–48 hours</span>
             </div>
+
             <div class="info-block">
-                <span class="info-label">What to Expect</span>
-                <span class="info-val" style="font-size:0.85rem;font-weight:300;color:var(--muted);line-height:1.75;">A
-                    short, relaxed call to hear your story, ask a few questions, and see if we're a good fit. No
-                    pressure, no pitch deck.</span>
+                <span class="info-label">What Happens Next</span>
+                <span class="info-val" style="font-size:0.9rem;color:var(--muted);line-height:1.7;">We review your concept, recommend the right balance of physical stop-motion and 3D CG, and schedule a relaxed creative call with Jeremy &amp; Zakei.</span>
             </div>
         </div>
+
         <div class="form-card">
             <form id="contact-form" action="https://api.web3forms.com/submit" method="POST">
                 <input type="hidden" name="access_key" value="f194ed76-e0f0-417f-b02a-cd74f340e00c">
-                <input type="hidden" name="subject" value="New Inquiry — Beckllen Creative">
+                <input type="hidden" name="subject" value="New Film Inquiry — Beckllen Creative">
                 <div class="form-row">
-                    <div class="form-group"><label>First Name</label><input type="text" name="first_name"
-                            placeholder="Jane" required></div>
-                    <div class="form-group"><label>Last Name</label><input type="text" name="last_name"
-                            placeholder="Smith"></div>
+                    <div class="form-group"><label>First Name</label><input type="text" name="first_name" placeholder="Maya" required></div>
+                    <div class="form-group"><label>Last Name</label><input type="text" name="last_name" placeholder="Lin"></div>
                 </div>
-                <div class="form-group"><label>Email</label><input type="email" name="email"
-                        placeholder="jane@yourhotel.com" required></div>
-                <div class="form-group"><label>Business Name</label><input type="text" name="business"
-                        placeholder="The Grand Rooftop Hotel"></div>
+                <div class="form-group"><label>Email</label><input type="email" name="email" placeholder="maya@studio.com" required></div>
+                <div class="form-group"><label>Studio / Brand / Artist</label><input type="text" name="business" placeholder="Northlight Records / Brand Name"></div>
                 <div class="form-group">
-                    <label>What are you looking for?</label>
+                    <label>Animation Medium</label>
                     <select name="service">
-                        <option value="">Select a service...</option>
-                        <option>Short‑Form Video Package (TikTok / Reels / Shorts)</option>
-                        <option>One‑time Launch Campaign</option>
-                        <option>Content Strategy + Shoot Plan</option>
-                        <option>UGC / On‑camera Content</option>
-                        <option>Not sure yet — let's talk</option>
+                        <option value="">Select a medium...</option>
+                        <option>Stop-Motion Film / Commercial</option>
+                        <option>Stylized 3D CG Animation</option>
+                        <option>Hybrid Stop-Motion + 3D CG</option>
+                        <option>Music Video / Title Sequence</option>
+                        <option>Character Sculpt, Armature &amp; Asset Build</option>
+                        <option>Not sure yet — let’s explore</option>
                     </select>
                 </div>
-                <div class="form-group"><label>Tell Us About Your Business</label><textarea name="message"
-                        placeholder="What do you sell? What’s your best offer right now? What city are you in? Any links to your socials?"
-                        required></textarea></div>
+                <div class="form-group"><label>Tell Us About Your Film or Idea</label><textarea name="message" placeholder="Target runtime, visual references, release window, or links to music/scripts..." required></textarea></div>
                 <button type="submit" class="submit-btn">
-                    Send the Message
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <line x1="5" y1="12" x2="19" y2="12" />
-                        <polyline points="12 5 19 12 12 19" />
+                    Send Production Brief
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                        <line x1="5" y1="12" x2="19" y2="12"></line>
+                        <polyline points="12 5 19 12 12 19"></polyline>
                     </svg>
                 </button>
             </form>
-            <div class="success-msg" id="success-msg">Thanks — we'll be in touch within 48 hours.</div>
+            <div class="success-msg" id="success-msg">Thanks — our directors received your brief and will reply within 24–48 hours.</div>
         </div>
     </div>
+
     <footer>
         <div class="footer-inner">
             <div class="footer-brand">
                 <span class="footer-name">Beckllen Creative</span>
-                <p>Short‑form video marketing for local businesses on TikTok, Shorts, and Reels.</p>
+                <p>Independent 3D &amp; stop-motion animation film studio crafting tactile worlds, characters, and cinema.</p>
             </div>
             <div class="footer-links">
-                <a href="/about">About Us</a>
-                <a href="/story">Work</a>
-                <a href="/blog">Insights</a>
-                <a href="/testimonials">Testimonials</a>
+                <a href="/story">Films</a>
+                <a href="/about">Studio</a>
+                <a href="/testimonials">Praise</a>
+                <a href="/blog">Journal</a>
                 <a href="/contactus">Contact</a>
                 <a href="/privacypolicy">Privacy Policy</a>
             </div>
             <div class="footer-social" aria-label="Beckllen Creative social media">
-                <a href="https://www.instagram.com/beckllencreative/" target="_blank" rel="noopener noreferrer"
-                    aria-label="Instagram">
+                <a href="https://www.instagram.com/beckllencreative/" target="_blank" rel="noopener noreferrer" aria-label="Instagram">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                         <rect x="3.5" y="3.5" width="17" height="17" rx="5"></rect>
                         <circle cx="12" cy="12" r="4"></circle>
                         <circle cx="17.4" cy="6.6" r="0.9" fill="currentColor" stroke="none"></circle>
                     </svg>
                 </a>
-                <a href="https://bsky.app/profile/beckllencreative.bsky.social" target="_blank"
-                    rel="noopener noreferrer" aria-label="Bluesky">
+                <a href="https://bsky.app/profile/beckllencreative.bsky.social" target="_blank" rel="noopener noreferrer" aria-label="Bluesky">
                     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                        <path
-                            d="M12 11.2c1.9-3.2 4.7-5.3 7.3-6.6.9-.4 1.7.5 1.4 1.4-1 2.9-2.9 5.8-5.8 7.7 1.9-.3 3.7.3 5.1 1.7.7.7.3 1.9-.7 2-2.5.2-4.4-.7-5.8-2.2.4 1.8.2 3.8-.6 5.8-.3.8-1.5.8-1.8 0-.8-2-.9-4-.5-5.8-1.4 1.5-3.3 2.4-5.8 2.2-1-.1-1.4-1.3-.7-2 1.4-1.4 3.2-2 5.1-1.7-2.9-1.9-4.8-4.8-5.8-7.7C3 5.1 3.8 4.2 4.7 4.6c2.6 1.3 5.4 3.4 7.3 6.6Z">
-                        </path>
+                        <path d="M12 11.2c1.9-3.2 4.7-5.3 7.3-6.6.9-.4 1.7.5 1.4 1.4-1 2.9-2.9 5.8-5.8 7.7 1.9-.3 3.7.3 5.1 1.7.7.7.3 1.9-.7 2-2.5.2-4.4-.7-5.8-2.2.4 1.8.2 3.8-.6 5.8-.3.8-1.5.8-1.8 0-.8-2-.9-4-.5-5.8-1.4 1.5-3.3 2.4-5.8 2.2-1-.1-1.4-1.3-.7-2 1.4-1.4 3.2-2 5.1-1.7-2.9-1.9-4.8-4.8-5.8-7.7C3 5.1 3.8 4.2 4.7 4.6c2.6 1.3 5.4 3.4 7.3 6.6Z"></path>
                     </svg>
                 </a>
-                <a href="https://www.facebook.com/profile.php?id=61587787863847" target="_blank" rel="noopener noreferrer"
-                    aria-label="Facebook">
+                <a href="https://www.facebook.com/profile.php?id=61587787863847" target="_blank" rel="noopener noreferrer" aria-label="Facebook">
                     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                        <path
-                            d="M13.5 21v-7h2.4l.4-2.8h-2.8V9.5c0-.8.2-1.4 1.4-1.4h1.5V5.6c-.3 0-1.2-.1-2.2-.1-2.2 0-3.7 1.3-3.7 3.9v1.8H8v2.8h2.5v7h3Z">
-                        </path>
+                        <path d="M13.5 21v-7h2.4l.4-2.8h-2.8V9.5c0-.8.2-1.4 1.4-1.4h1.5V5.6c-.3 0-1.2-.1-2.2-.1-2.2 0-3.7 1.3-3.7 3.9v1.8H8v2.8h2.5v7h3Z"></path>
                     </svg>
                 </a>
             </div>
         </div>
         <div class="footer-bottom">
             <span>&copy; 2026 Beckllen Creative. All rights reserved.</span>
-            <span class="footer-tag">Short‑Form Video Marketing</span>
+            <span class="footer-tag">3D &amp; Stop-Motion Animation Studio</span>
         </div>
     </footer>
-    <script>
-        const btn = document.getElementById('hamburger'), menu = document.getElementById('mobile-menu');
-        btn.addEventListener('click', () => { btn.classList.toggle('open'); menu.classList.toggle('open'); });
-        menu.querySelectorAll('a').forEach(a => a.addEventListener('click', () => { btn.classList.remove('open'); menu.classList.remove('open'); }));
-    </script>
-    <script>
+
+    <script type="module">
+        import { initNavigation } from './studio.js?v=20261217';
+        initNavigation();
+
         document.getElementById('contact-form').addEventListener('submit', async function (e) {
             e.preventDefault();
-            const btn = this.querySelector('.submit-btn');
-            btn.textContent = 'Sending...';
+            const submitBtn = this.querySelector('.submit-btn');
+            submitBtn.textContent = 'Sending brief…';
             try {
                 const res = await fetch('https://api.web3forms.com/submit', { method: 'POST', body: new FormData(this) });
                 const data = await res.json();
-                if (data.success) { this.style.display = 'none'; document.getElementById('success-msg').style.display = 'block'; }
-                else { btn.textContent = 'Something went wrong — try emailing us directly.'; }
-            } catch (err) { btn.textContent = 'Network error — please try again.'; }
+                if (data.success) {
+                    this.style.display = 'none';
+                    document.getElementById('success-msg').style.display = 'block';
+                } else {
+                    submitBtn.textContent = 'Something went wrong — please email hello@beckllencreative.com';
+                }
+            } catch (err) {
+                submitBtn.textContent = 'Network error — please try again.';
+            }
         });
     </script>
 </body>

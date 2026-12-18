@@ -5,70 +5,73 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description"
-        content="Client testimonials and results for Beckllen Creative — short-form video marketing for local businesses on TikTok, YouTube Shorts, and Reels.">
+        content="Client, agency, and festival praise for Beckllen Creative — 3D and stop-motion animation films, commercials, and title sequences.">
     <meta name="robots" content="index,follow">
-    <title>Results | Beckllen Creative</title>
+    <title>Praise | Beckllen Creative</title>
     <link rel="canonical" href="https://beckllencreative.com/testimonials">
-    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap"
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=Syne:wght@600;700;800&display=swap"
         rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=20260228">
-    <meta name="theme-color" content="#0a0a0c">
+    <link rel="stylesheet" href="style.css?v=20261217">
+    <meta name="theme-color" content="#0b0a0f">
 
     <style>
         .testimonials-wrap {
-            padding: 72px 56px 120px;
-            max-width: 1280px;
+            padding: 64px 48px 110px;
+            max-width: 1200px;
             margin: 0 auto;
         }
 
         .testimonial-list {
-            display: grid;
-            grid-template-columns: 1fr;
-            gap: 1px;
-            background: var(--border);
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
         }
 
         .testimonial-row {
             display: grid;
-            grid-template-columns: 320px 1fr;
+            grid-template-columns: 360px 1fr;
             background: var(--surface);
-            border-radius: 16px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
             overflow: hidden;
             box-shadow: var(--shadow);
-            transition: transform 0.25s, box-shadow 0.25s;
+            transition: transform 0.25s ease, border-color 0.25s ease;
         }
 
         .testimonial-row:hover {
             transform: translateY(-2px);
-            box-shadow: 0 22px 70px rgba(11, 18, 32, 0.16);
+            border-color: var(--accent-border);
         }
 
         .testimonial-img {
             width: 100%;
             height: 100%;
+            min-height: 280px;
             object-fit: cover;
-            transition: all 0.5s;
+            display: block;
+            transition: transform 0.5s ease;
         }
 
         .testimonial-row:hover .testimonial-img {
-            transform: scale(1.02);
+            transform: scale(1.03);
         }
 
         .testimonial-content {
-            padding: 64px 80px;
+            padding: 44px 48px;
             display: flex;
             flex-direction: column;
             justify-content: center;
-            gap: 32px;
+            gap: 24px;
             border-left: 1px solid var(--border);
         }
 
         .testimonial-quote {
-            font-size: 1.5rem;
-            font-weight: 300;
-            line-height: 1.5;
+            font-size: 1.32rem;
+            font-weight: 400;
+            line-height: 1.6;
             color: var(--ink);
-            font-style: italic;
         }
 
         .testimonial-meta {
@@ -78,49 +81,52 @@
         }
 
         .testimonial-name {
-            font-size: 1rem;
-            font-weight: 800;
+            font-family: var(--font-display);
+            font-size: 1.05rem;
+            font-weight: 700;
             color: var(--ink);
         }
 
         .testimonial-role {
-            font-size: 0.65rem;
-            font-weight: 700;
-            letter-spacing: 0.22em;
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            font-weight: 600;
+            letter-spacing: 0.16em;
             text-transform: uppercase;
-            color: var(--accent);
+            color: var(--teal);
         }
 
         @media (max-width: 900px) {
+            .testimonials-wrap {
+                padding: 40px 24px 80px;
+            }
+
             .testimonial-row {
                 grid-template-columns: 1fr;
             }
 
             .testimonial-img {
-                height: 300px;
+                height: 240px;
+                min-height: 240px;
             }
 
             .testimonial-content {
-                padding: 40px 24px;
+                padding: 32px 24px;
                 border-left: none;
                 border-top: 1px solid var(--border);
             }
 
             .testimonial-quote {
-                font-size: 1.25rem;
-            }
-
-            .testimonials-wrap {
-                padding: 48px 24px 80px;
+                font-size: 1.15rem;
             }
         }
     </style>
+
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-X8LZM6GJ22"></script>
     <script>
         window.dataLayer = window.dataLayer || [];
         function gtag() { dataLayer.push(arguments); }
         gtag('js', new Date());
-
         gtag('config', 'G-X8LZM6GJ22');
     </script>
 </head>
@@ -128,170 +134,72 @@
 <body>
     <nav id="nav" class="solid">
         <a href="/" class="nav-brand" aria-label="Beckllen Creative home">
-            <span style="font-family:'Sora',system-ui;font-weight:800;letter-spacing:-0.02em;">Beckllen</span>
-            <span style="font-family:'Sora',system-ui;font-weight:700;letter-spacing:-0.02em;opacity:0.7;">Creative</span>
+            <span class="nav-brand-mark" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                    <rect x="3" y="4" width="18" height="16" rx="2.5"></rect>
+                    <circle cx="12" cy="12" r="3.5"></circle>
+                </svg>
+            </span>
+            <span class="nav-brand-text"><strong>Beckllen</strong><span>Creative</span></span>
         </a>
         <div class="nav-links">
-            <a href="/story">Work</a>
-            <a href="/testimonials" class="active">Results</a>
-            <a href="/blog">Insights</a>
-            <a href="/about">About</a>
+            <a href="/story">Films</a>
+            <a href="/about">Studio</a>
+            <a href="/testimonials" class="active">Praise</a>
+            <a href="/blog">Journal</a>
         </div>
-        <a href="/contactus" class="nav-cta">Contact</a>
+        <div class="nav-right">
+            <span class="nav-tc"><span class="nav-tc-dot"></span><span id="nav-timecode">00:14:08:12</span></span>
+            <a href="/contactus" class="nav-cta">Start a Film</a>
+        </div>
         <button class="hamburger" id="hamburger" aria-label="Menu"><span></span><span></span><span></span></button>
     </nav>
     <div class="mobile-menu" id="mobile-menu">
-        <a href="/story">Work</a>
-        <a href="/testimonials">Results</a>
-        <a href="/blog">Insights</a>
-        <a href="/about">About</a>
-        <a href="/contactus">Contact</a>
+        <a href="/story">Films</a>
+        <a href="/about">Studio</a>
+        <a href="/testimonials">Praise</a>
+        <a href="/blog">Journal</a>
+        <a href="/contactus">Start a Film</a>
     </div>
 
     <div class="page-header">
-        <div class="page-eyebrow">Results</div>
-        <h1 class="page-title">What clients<br>say after launch.</h1>
-        <p class="page-lead">A smooth process, content that feels native, and videos that help customers choose you.</p>
+        <div class="page-eyebrow">Collaborator Praise</div>
+        <h1 class="page-title">What partners say<br>after wrap.</h1>
+        <p class="page-lead">From creative agencies and indie game studios to recording artists, our process keeps physical craft joyful and predictable.</p>
     </div>
     <div class="page-divider"></div>
 
-    <style>
-        .testimonials-wrap {
-            padding: 72px 56px 120px;
-            max-width: 1280px;
-            margin: 0 auto;
-        }
-
-        .testimonial-list {
-            display: grid;
-            grid-template-columns: 1fr;
-            gap: 1px;
-            background: var(--border);
-        }
-
-        .testimonial-row {
-            display: grid;
-            grid-template-columns: 320px 1fr;
-            background: rgba(255, 255, 255, 0.01);
-            transition: background 0.3s;
-        }
-
-        .testimonial-row:hover {
-            background: rgba(255, 255, 255, 0.03);
-        }
-
-        .testimonial-img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            filter: grayscale(1);
-            opacity: 0.8;
-            transition: all 0.5s;
-        }
-
-        .testimonial-row:hover .testimonial-img {
-            filter: grayscale(0.5);
-            opacity: 1;
-        }
-
-        .testimonial-content {
-            padding: 64px 80px;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            gap: 32px;
-            border-left: 1px solid var(--border);
-        }
-
-        .testimonial-quote {
-            font-size: 1.5rem;
-            font-weight: 300;
-            line-height: 1.5;
-            color: var(--ink);
-            font-style: italic;
-        }
-
-        .testimonial-meta {
-            display: flex;
-            flex-direction: column;
-            gap: 4px;
-        }
-
-        .testimonial-name {
-            font-size: 1rem;
-            font-weight: 800;
-            color: var(--ink);
-        }
-
-        .testimonial-role {
-            font-size: 0.65rem;
-            font-weight: 700;
-            letter-spacing: 0.22em;
-            text-transform: uppercase;
-            color: var(--accent);
-        }
-
-        @media (max-width: 900px) {
-            .testimonial-row {
-                grid-template-columns: 1fr;
-            }
-
-            .testimonial-img {
-                height: 300px;
-            }
-
-            .testimonial-content {
-                padding: 40px 24px;
-                border-left: none;
-                border-top: 1px solid var(--border);
-            }
-
-            .testimonial-quote {
-                font-size: 1.25rem;
-            }
-
-            .testimonials-wrap {
-                padding: 48px 24px 80px;
-            }
-        }
-    </style>
     <section class="testimonials-wrap">
         <div class="testimonial-list">
-            <!-- Card 1 -->
             <article class="testimonial-row">
-                <img src="./hotel.jpg" alt="Testimonial Photo" class="testimonial-img">
+                <img src="./assets/film-clockwork.jpg" alt="The Clockwork Oak miniature frame" class="testimonial-img">
                 <div class="testimonial-content">
-                    <p class="testimonial-quote">"Beckllen helped us finally communicate what makes our place special.
-                        Guests mention the video all the time."</p>
+                    <p class="testimonial-quote">"Seeing our brand mascot sculpted in real clay and animated under miniature tungsten lights gave our campaign soul no live-action shoot could touch."</p>
                     <div class="testimonial-meta">
-                        <div class="testimonial-name">Hotel Owner</div>
-                        <div class="testimonial-role">Boutique Hospitality</div>
+                        <div class="testimonial-name">Creative Director</div>
+                        <div class="testimonial-role">Boutique Beverage Brand • Commercial Spot</div>
                     </div>
                 </div>
             </article>
 
-            <!-- Card 2 -->
             <article class="testimonial-row">
-                <img src="./resta.jpg" alt="Testimonial Photo" class="testimonial-img">
+                <img src="./assets/film-neon-koi.jpg" alt="Origami Koi stylized 3D CG animation frame" class="testimonial-img">
                 <div class="testimonial-content">
-                    <p class="testimonial-quote">"Their team made the process simple, collaborative, and actually fun.
-                        The final film felt like us."</p>
+                    <p class="testimonial-quote">"They nailed the stepped 12fps 3D timing on the very first animatic. Every single frame looked like a painted ceramic diorama brought to life."</p>
                     <div class="testimonial-meta">
-                        <div class="testimonial-name">Founder</div>
-                        <div class="testimonial-role">Local Restaurant Group</div>
+                        <div class="testimonial-name">Label Art Lead</div>
+                        <div class="testimonial-role">Independent Music Release • Animated Video</div>
                     </div>
                 </div>
             </article>
 
-            <!-- Card 3 -->
             <article class="testimonial-row">
-                <img src="./dest.webp" alt="Testimonial Photo" class="testimonial-img">
+                <img src="./assets/film-night-train.jpg" alt="Midnight Viaduct stop-motion train still" class="testimonial-img">
                 <div class="testimonial-content">
-                    <p class="testimonial-quote">"We saw stronger engagement right after launch. More than numbers, it
-                        gave us confidence in our brand voice."</p>
+                    <p class="testimonial-quote">"Transparent milestones from storyboard to final color grade. Their hybrid stop-motion and CG compositing saved weeks while looking like a feature title sequence."</p>
                     <div class="testimonial-meta">
-                        <div class="testimonial-name">Marketing Lead</div>
-                        <div class="testimonial-role">Destination Brand</div>
+                        <div class="testimonial-name">Executive Producer</div>
+                        <div class="testimonial-role">Indie Game Reveal • Title Trailer</div>
                     </div>
                 </div>
             </article>
@@ -302,54 +210,45 @@
         <div class="footer-inner">
             <div class="footer-brand">
                 <span class="footer-name">Beckllen Creative</span>
-                <p>Short‑form video marketing for local businesses on TikTok, Shorts, and Reels.</p>
+                <p>Independent 3D &amp; stop-motion animation film studio crafting tactile worlds, characters, and cinema.</p>
             </div>
             <div class="footer-links">
-                <a href="/about">About Us</a>
-                <a href="/story">Work</a>
-                <a href="/blog">Insights</a>
-                <a href="/testimonials">Testimonials</a>
+                <a href="/story">Films</a>
+                <a href="/about">Studio</a>
+                <a href="/testimonials">Praise</a>
+                <a href="/blog">Journal</a>
                 <a href="/contactus">Contact</a>
                 <a href="/privacypolicy">Privacy Policy</a>
             </div>
             <div class="footer-social" aria-label="Beckllen Creative social media">
-                <a href="https://www.instagram.com/beckllencreative/" target="_blank" rel="noopener noreferrer"
-                    aria-label="Instagram">
+                <a href="https://www.instagram.com/beckllencreative/" target="_blank" rel="noopener noreferrer" aria-label="Instagram">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                         <rect x="3.5" y="3.5" width="17" height="17" rx="5"></rect>
                         <circle cx="12" cy="12" r="4"></circle>
                         <circle cx="17.4" cy="6.6" r="0.9" fill="currentColor" stroke="none"></circle>
                     </svg>
                 </a>
-                <a href="https://bsky.app/profile/beckllencreative.bsky.social" target="_blank"
-                    rel="noopener noreferrer" aria-label="Bluesky">
+                <a href="https://bsky.app/profile/beckllencreative.bsky.social" target="_blank" rel="noopener noreferrer" aria-label="Bluesky">
                     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                        <path
-                            d="M12 11.2c1.9-3.2 4.7-5.3 7.3-6.6.9-.4 1.7.5 1.4 1.4-1 2.9-2.9 5.8-5.8 7.7 1.9-.3 3.7.3 5.1 1.7.7.7.3 1.9-.7 2-2.5.2-4.4-.7-5.8-2.2.4 1.8.2 3.8-.6 5.8-.3.8-1.5.8-1.8 0-.8-2-.9-4-.5-5.8-1.4 1.5-3.3 2.4-5.8 2.2-1-.1-1.4-1.3-.7-2 1.4-1.4 3.2-2 5.1-1.7-2.9-1.9-4.8-4.8-5.8-7.7C3 5.1 3.8 4.2 4.7 4.6c2.6 1.3 5.4 3.4 7.3 6.6Z">
-                        </path>
+                        <path d="M12 11.2c1.9-3.2 4.7-5.3 7.3-6.6.9-.4 1.7.5 1.4 1.4-1 2.9-2.9 5.8-5.8 7.7 1.9-.3 3.7.3 5.1 1.7.7.7.3 1.9-.7 2-2.5.2-4.4-.7-5.8-2.2.4 1.8.2 3.8-.6 5.8-.3.8-1.5.8-1.8 0-.8-2-.9-4-.5-5.8-1.4 1.5-3.3 2.4-5.8 2.2-1-.1-1.4-1.3-.7-2 1.4-1.4 3.2-2 5.1-1.7-2.9-1.9-4.8-4.8-5.8-7.7C3 5.1 3.8 4.2 4.7 4.6c2.6 1.3 5.4 3.4 7.3 6.6Z"></path>
                     </svg>
                 </a>
-                <a href="https://www.facebook.com/profile.php?id=61587787863847" target="_blank"
-                    rel="noopener noreferrer" aria-label="Facebook">
+                <a href="https://www.facebook.com/profile.php?id=61587787863847" target="_blank" rel="noopener noreferrer" aria-label="Facebook">
                     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                        <path
-                            d="M13.5 21v-7h2.4l.4-2.8h-2.8V9.5c0-.8.2-1.4 1.4-1.4h1.5V5.6c-.3 0-1.2-.1-2.2-.1-2.2 0-3.7 1.3-3.7 3.9v1.8H8v2.8h2.5v7h3Z">
-                        </path>
+                        <path d="M13.5 21v-7h2.4l.4-2.8h-2.8V9.5c0-.8.2-1.4 1.4-1.4h1.5V5.6c-.3 0-1.2-.1-2.2-.1-2.2 0-3.7 1.3-3.7 3.9v1.8H8v2.8h2.5v7h3Z"></path>
                     </svg>
                 </a>
             </div>
         </div>
         <div class="footer-bottom">
             <span>&copy; 2026 Beckllen Creative. All rights reserved.</span>
-            <span class="footer-tag">Short‑Form Video Marketing</span>
+            <span class="footer-tag">3D &amp; Stop-Motion Animation Studio</span>
         </div>
     </footer>
 
-    <script>
-        const btn = document.getElementById('hamburger');
-        const menu = document.getElementById('mobile-menu');
-        btn.addEventListener('click', () => { btn.classList.toggle('open'); menu.classList.toggle('open'); });
-        menu.querySelectorAll('a').forEach(a => a.addEventListener('click', () => { btn.classList.remove('open'); menu.classList.remove('open'); }));
+    <script type="module">
+        import { initNavigation } from './studio.js?v=20261217';
+        initNavigation();
     </script>
 </body>
 

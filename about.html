@@ -5,243 +5,242 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description"
-        content="Meet Beckllen Creative, a short-form video marketing studio helping local businesses grow on TikTok, YouTube Shorts, and Instagram Reels.">
+        content="Meet Beckllen Creative, an independent 3D and stop-motion animation film studio led by co-founders Jeremy H. and Zakei A.">
     <meta name="robots" content="index,follow">
-    <title>About | Beckllen Creative</title>
+    <title>Studio | Beckllen Creative</title>
     <link rel="canonical" href="https://beckllencreative.com/about">
-    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap"
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=Syne:wght@600;700;800&display=swap"
         rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=20260228">
-    <meta name="theme-color" content="#0a0a0c">
+    <link rel="stylesheet" href="style.css?v=20261217">
+    <meta name="theme-color" content="#0b0a0f">
 
     <style>
+        .studio-specs {
+            max-width: 1200px;
+            margin: 56px auto 0;
+            padding: 0 48px;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+        }
+
+        .spec-tile {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 24px 22px;
+        }
+
+        .spec-tile strong {
+            display: block;
+            font-family: var(--font-display);
+            font-size: 1.75rem;
+            color: var(--ink);
+            margin-bottom: 6px;
+        }
+
+        .spec-tile span {
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--teal);
+        }
+
         .team-section {
-            padding: 72px 56px 120px;
-            max-width: 1280px;
+            padding: 72px 48px 110px;
+            max-width: 1200px;
             margin: 0 auto;
         }
 
         .team-grid {
             display: grid;
             grid-template-columns: repeat(2, 1fr);
-            gap: 80px;
+            gap: 48px;
         }
 
         .team-member {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            overflow: hidden;
             display: flex;
             flex-direction: column;
-            gap: 32px;
+            transition: transform 0.28s ease, border-color 0.28s ease;
+        }
+
+        .team-member:hover {
+            transform: translateY(-3px);
+            border-color: var(--accent-border);
         }
 
         .team-img-wrapper {
             width: 100%;
-            aspect-ratio: 4/5;
+            aspect-ratio: 4 / 4.2;
             overflow: hidden;
-            border: 1px solid var(--border);
-            background: #000;
-            border-radius: 4px;
+            background: #09080d;
+            border-bottom: 1px solid var(--border);
         }
 
         .team-img {
             width: 100%;
             height: 100%;
             object-fit: cover;
-            filter: grayscale(1) contrast(1.1);
-            transition: filter 0.5s, transform 0.5s;
+            object-position: top center;
+            transition: transform 0.55s ease;
         }
 
         .team-member:hover .team-img {
-            filter: grayscale(0.2) contrast(1);
-            transform: scale(1.05);
+            transform: scale(1.04);
         }
 
         .team-info {
+            padding: 30px 28px 32px;
             display: flex;
             flex-direction: column;
-            gap: 12px;
-        }
-
-        .team-name {
-            font-size: 2rem;
-            color: var(--ink);
+            gap: 10px;
         }
 
         .team-role {
-            font-size: 0.75rem;
-            font-weight: 700;
-            letter-spacing: 0.22em;
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            font-weight: 600;
+            letter-spacing: 0.18em;
             text-transform: uppercase;
             color: var(--accent);
         }
 
+        .team-name {
+            font-size: 1.9rem;
+            color: var(--ink);
+        }
+
         .team-bio {
-            font-size: 0.95rem;
-            font-weight: 300;
+            font-size: 0.94rem;
             color: var(--muted);
-            line-height: 1.8;
+            line-height: 1.75;
         }
 
         @media (max-width: 900px) {
-            .team-grid {
-                grid-template-columns: 1fr;
-                gap: 56px;
+            .studio-specs {
+                grid-template-columns: repeat(2, 1fr);
+                padding: 0 24px;
             }
 
             .team-section {
                 padding: 48px 24px 80px;
             }
+
+            .team-grid {
+                grid-template-columns: 1fr;
+                gap: 32px;
+            }
         }
     </style>
+
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-X8LZM6GJ22"></script>
     <script>
         window.dataLayer = window.dataLayer || [];
         function gtag() { dataLayer.push(arguments); }
         gtag('js', new Date());
-
         gtag('config', 'G-X8LZM6GJ22');
     </script>
 </head>
 
 <body>
-
-    <!-- NAV -->
     <nav id="nav" class="solid">
         <a href="/" class="nav-brand" aria-label="Beckllen Creative home">
-            <span style="font-family:'Sora',system-ui;font-weight:800;letter-spacing:-0.02em;">Beckllen</span>
-            <span style="font-family:'Sora',system-ui;font-weight:700;letter-spacing:-0.02em;opacity:0.7;">Creative</span>
+            <span class="nav-brand-mark" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                    <rect x="3" y="4" width="18" height="16" rx="2.5"></rect>
+                    <circle cx="12" cy="12" r="3.5"></circle>
+                </svg>
+            </span>
+            <span class="nav-brand-text"><strong>Beckllen</strong><span>Creative</span></span>
         </a>
         <div class="nav-links">
-            <a href="/story">Work</a>
-            <a href="/testimonials">Results</a>
-            <a href="/blog">Insights</a>
-            <a href="/about" class="active">About</a>
+            <a href="/story">Films</a>
+            <a href="/about" class="active">Studio</a>
+            <a href="/testimonials">Praise</a>
+            <a href="/blog">Journal</a>
         </div>
-        <a href="/contactus" class="nav-cta">Contact</a>
+        <div class="nav-right">
+            <span class="nav-tc"><span class="nav-tc-dot"></span><span id="nav-timecode">00:14:08:12</span></span>
+            <a href="/contactus" class="nav-cta">Start a Film</a>
+        </div>
         <button class="hamburger" id="hamburger" aria-label="Menu"><span></span><span></span><span></span></button>
     </nav>
     <div class="mobile-menu" id="mobile-menu">
-        <a href="/story">Work</a>
-        <a href="/testimonials">Results</a>
-        <a href="/blog">Insights</a>
-        <a href="/about">About</a>
-        <a href="/contactus">Contact</a>
+        <a href="/story">Films</a>
+        <a href="/about">Studio</a>
+        <a href="/testimonials">Praise</a>
+        <a href="/blog">Journal</a>
+        <a href="/contactus">Start a Film</a>
     </div>
 
-    <!-- PAGE HEADER -->
     <div class="page-header">
-        <div class="page-eyebrow">About</div>
-        <h1 class="page-title">About Us.</h1>
-        <p class="page-lead">We help local businesses turn attention into customers with a simple system: plan, film,
-            edit, and publish short‑form videos that feel native on TikTok, Shorts, and Reels.</p>
+        <div class="page-eyebrow">The Studio</div>
+        <h1 class="page-title">Built by filmmakers who love clay &amp; code.</h1>
+        <p class="page-lead">Beckllen Creative is an independent 3D and stop-motion animation house pairing tangible miniature craftsmanship with expressive modern CG direction.</p>
     </div>
     <div class="page-divider"></div>
 
-    <style>
-        .team-section {
-            padding: 72px 56px 120px;
-            max-width: 1280px;
-            margin: 0 auto;
-        }
+    <div class="studio-specs">
+        <div class="spec-tile">
+            <strong>3 Stages</strong>
+            <span>Blackout Miniatures</span>
+        </div>
+        <div class="spec-tile">
+            <strong>12 / 24 FPS</strong>
+            <span>Dragonframe + CG</span>
+        </div>
+        <div class="spec-tile">
+            <strong>12K Resin</strong>
+            <span>Replacement Face Lab</span>
+        </div>
+        <div class="spec-tile">
+            <strong>4K RAW</strong>
+            <span>Cinema Finish</span>
+        </div>
+    </div>
 
-        .team-grid {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 80px;
-        }
-
-        .team-member {
-            display: flex;
-            flex-direction: column;
-            gap: 32px;
-        }
-
-        .team-img-wrapper {
-            width: 100%;
-            aspect-ratio: 4/5;
-            overflow: hidden;
-            border: 1px solid var(--border);
-            background: #000;
-            border-radius: 4px;
-        }
-
-        .team-img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            filter: grayscale(1) contrast(1.1);
-            transition: filter 0.5s, transform 0.5s;
-        }
-
-        .team-member:hover .team-img {
-            filter: grayscale(0.2) contrast(1);
-            transform: scale(1.05);
-        }
-
-        .team-info {
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
-        }
-
-        .team-name {
-            font-size: 2rem;
-            color: var(--ink);
-        }
-
-        .team-role {
-            font-size: 0.75rem;
-            font-weight: 700;
-            letter-spacing: 0.22em;
-            text-transform: uppercase;
-            color: var(--accent);
-        }
-
-        .team-bio {
-            font-size: 0.95rem;
-            font-weight: 300;
-            color: var(--muted);
-            line-height: 1.8;
-        }
-
-        @media (max-width: 900px) {
-            .team-grid {
-                grid-template-columns: 1fr;
-                gap: 56px;
-            }
-
-            .team-section {
-                padding: 48px 24px 80px;
-            }
-        }
-    </style>
     <section class="team-section">
         <div class="team-grid">
-            <!-- Jeremy -->
-            <div class="team-member">
+            <article class="team-member">
                 <div class="team-img-wrapper">
-                    <img src="./unnamed1.jpg" alt="Jeremy H." class="team-img">
+                    <img src="./unnamed1.jpg" alt="Jeremy H., Co-Founder and Director at Beckllen Creative" class="team-img">
                 </div>
                 <div class="team-info">
+                    <div class="team-role">Co-Founder &amp; Director</div>
                     <h2 class="team-name">Jeremy H.</h2>
-                    <div class="team-role">Co-Founder & Director</div>
-                    <p class="team-bio">With a relentless eye for detail and a passion for visual storytelling, Jeremy
-                        ensures every frame serves the broader narrative. His cinematic approach elevates the ordinary
-                        into the extraordinary, helping brands connect with their audiences on a profound level.</p>
+                    <p class="team-bio">Obsessed with miniature cinematography, pacing, and tactile camera blocking, Jeremy leads direction across our stop-motion stages and 3D pre-vis. He ensures every tiny gesture, lens flare, and edit beat serves an unforgettable story.</p>
                 </div>
-            </div>
+            </article>
 
-            <!-- Zakei -->
-            <div class="team-member">
+            <article class="team-member">
                 <div class="team-img-wrapper">
-                    <img src="./unnamed.jpg" alt="Zakei A." class="team-img">
+                    <img src="./unnamed.jpg" alt="Zakei A., Co-Founder and Creative Director at Beckllen Creative" class="team-img">
                 </div>
                 <div class="team-info">
+                    <div class="team-role">Co-Founder &amp; Creative Director</div>
                     <h2 class="team-name">Zakei A.</h2>
-                    <div class="team-role">Co-Founder & Creative Director</div>
-                    <p class="team-bio">Zakei blends strategic thinking with bold creative vision. Finding the unique
-                        pulse of every brand, he crafts compelling messages that resonate deeply. He ensures the final
-                        product isn't just beautiful—it achieves real business impact.</p>
+                    <p class="team-bio">Zakei bridges bold visual world-building with strategic brand storytelling. From character design and stylized 3D look-dev to sonic tone, he makes sure every film carries unmistakable personality and lands with audiences.</p>
                 </div>
+            </article>
+        </div>
+    </section>
+
+    <section class="cta-section">
+        <div class="cta-block">
+            <div>
+                <h2>Ready to build a miniature world together?</h2>
+                <p>Share your treatment, music track, or product concept—our directors will put together a tailored approach.</p>
+            </div>
+            <div class="cta-right">
+                <a href="/contactus" class="btn-primary">Start a Film →</a>
+                <span class="cta-note">Direct studio collaboration</span>
             </div>
         </div>
     </section>
@@ -250,62 +249,45 @@
         <div class="footer-inner">
             <div class="footer-brand">
                 <span class="footer-name">Beckllen Creative</span>
-                <p>Short‑form video marketing for local businesses on TikTok, Shorts, and Reels.</p>
+                <p>Independent 3D &amp; stop-motion animation film studio crafting tactile worlds, characters, and cinema.</p>
             </div>
             <div class="footer-links">
-                <a href="/about">About Us</a>
-                <a href="/story">Work</a>
-                <a href="/blog">Insights</a>
-                <a href="/testimonials">Testimonials</a>
+                <a href="/story">Films</a>
+                <a href="/about">Studio</a>
+                <a href="/testimonials">Praise</a>
+                <a href="/blog">Journal</a>
                 <a href="/contactus">Contact</a>
                 <a href="/privacypolicy">Privacy Policy</a>
             </div>
             <div class="footer-social" aria-label="Beckllen Creative social media">
-                <a href="https://www.instagram.com/beckllencreative/" target="_blank" rel="noopener noreferrer"
-                    aria-label="Instagram">
+                <a href="https://www.instagram.com/beckllencreative/" target="_blank" rel="noopener noreferrer" aria-label="Instagram">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                         <rect x="3.5" y="3.5" width="17" height="17" rx="5"></rect>
                         <circle cx="12" cy="12" r="4"></circle>
                         <circle cx="17.4" cy="6.6" r="0.9" fill="currentColor" stroke="none"></circle>
                     </svg>
                 </a>
-                <a href="https://bsky.app/profile/beckllencreative.bsky.social" target="_blank"
-                    rel="noopener noreferrer" aria-label="Bluesky">
+                <a href="https://bsky.app/profile/beckllencreative.bsky.social" target="_blank" rel="noopener noreferrer" aria-label="Bluesky">
                     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                        <path
-                            d="M12 11.2c1.9-3.2 4.7-5.3 7.3-6.6.9-.4 1.7.5 1.4 1.4-1 2.9-2.9 5.8-5.8 7.7 1.9-.3 3.7.3 5.1 1.7.7.7.3 1.9-.7 2-2.5.2-4.4-.7-5.8-2.2.4 1.8.2 3.8-.6 5.8-.3.8-1.5.8-1.8 0-.8-2-.9-4-.5-5.8-1.4 1.5-3.3 2.4-5.8 2.2-1-.1-1.4-1.3-.7-2 1.4-1.4 3.2-2 5.1-1.7-2.9-1.9-4.8-4.8-5.8-7.7C3 5.1 3.8 4.2 4.7 4.6c2.6 1.3 5.4 3.4 7.3 6.6Z">
-                        </path>
+                        <path d="M12 11.2c1.9-3.2 4.7-5.3 7.3-6.6.9-.4 1.7.5 1.4 1.4-1 2.9-2.9 5.8-5.8 7.7 1.9-.3 3.7.3 5.1 1.7.7.7.3 1.9-.7 2-2.5.2-4.4-.7-5.8-2.2.4 1.8.2 3.8-.6 5.8-.3.8-1.5.8-1.8 0-.8-2-.9-4-.5-5.8-1.4 1.5-3.3 2.4-5.8 2.2-1-.1-1.4-1.3-.7-2 1.4-1.4 3.2-2 5.1-1.7-2.9-1.9-4.8-4.8-5.8-7.7C3 5.1 3.8 4.2 4.7 4.6c2.6 1.3 5.4 3.4 7.3 6.6Z"></path>
                     </svg>
                 </a>
-                <a href="https://www.facebook.com/profile.php?id=61587787863847" target="_blank"
-                    rel="noopener noreferrer" aria-label="Facebook">
+                <a href="https://www.facebook.com/profile.php?id=61587787863847" target="_blank" rel="noopener noreferrer" aria-label="Facebook">
                     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                        <path
-                            d="M13.5 21v-7h2.4l.4-2.8h-2.8V9.5c0-.8.2-1.4 1.4-1.4h1.5V5.6c-.3 0-1.2-.1-2.2-.1-2.2 0-3.7 1.3-3.7 3.9v1.8H8v2.8h2.5v7h3Z">
-                        </path>
+                        <path d="M13.5 21v-7h2.4l.4-2.8h-2.8V9.5c0-.8.2-1.4 1.4-1.4h1.5V5.6c-.3 0-1.2-.1-2.2-.1-2.2 0-3.7 1.3-3.7 3.9v1.8H8v2.8h2.5v7h3Z"></path>
                     </svg>
                 </a>
             </div>
         </div>
         <div class="footer-bottom">
             <span>&copy; 2026 Beckllen Creative. All rights reserved.</span>
-            <span class="footer-tag">Short‑Form Video Marketing</span>
+            <span class="footer-tag">3D &amp; Stop-Motion Animation Studio</span>
         </div>
     </footer>
 
-    <script>
-        // ── NAV SCROLL ──
-        const nav = document.getElementById('nav');
-        window.addEventListener('scroll', () => {
-            if (window.scrollY > 50) nav.classList.add('scrolled');
-            else nav.classList.remove('scrolled');
-        });
-
-        // ── HAMBURGER ──
-        const btn = document.getElementById('hamburger');
-        const menu = document.getElementById('mobile-menu');
-        btn.addEventListener('click', () => { btn.classList.toggle('open'); menu.classList.toggle('open'); });
-        menu.querySelectorAll('a').forEach(a => a.addEventListener('click', () => { btn.classList.remove('open'); menu.classList.remove('open'); }));
+    <script type="module">
+        import { initNavigation } from './studio.js?v=20261217';
+        initNavigation();
     </script>
 </body>
 
