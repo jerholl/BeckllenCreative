@@ -1,35 +1,43 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
-    <title>Beckllen Creative Blog</title>
+    <title>Beckllen Creative Journal</title>
     <link>https://beckllencreative.com/blog</link>
-    <description>Insights on cinematic branding, hospitality marketing, and the stories behind great brands.</description>
+    <description>Dispatches from our 3D and stop-motion animation soundstage: puppet fabrication, look-dev, and miniature cinematography.</description>
     <language>en-us</language>
-    <lastBuildDate>Sun, 01 Mar 2026 16:01:15 GMT</lastBuildDate>
+    <lastBuildDate>Fri, 18 Dec 2026 04:45:05 GMT</lastBuildDate>
     <atom:link href="https://beckllencreative.com/feed.xml" rel="self" type="application/rss+xml"/>
   <item>
-    <title>Hotels and Marketing</title>
-    <link>https://beckllencreative.com/article?slug=hotels-and-marketing</link>
-    <guid isPermaLink="true">https://beckllencreative.com/article?slug=hotels-and-marketing</guid>
-    <description>Hotels and Marketing</description>
-    <pubDate>Sat, 28 Feb 2026 21:07:00 GMT</pubDate>
-    <enclosure url="https://cdn.sanity.io/images/1bc130p1/production/571d5793ec3b4e6bed548da0572ef9442cc3c19a-3784x5676.jpg" type="image/jpeg"/>
+    <title>Why Shooting on Twos Still Beats Hyper-Smooth 60fps</title>
+    <link>https://beckllencreative.com/article?slug=why-shooting-on-twos-feels-alive</link>
+    <guid isPermaLink="true">https://beckllencreative.com/article?slug=why-shooting-on-twos-feels-alive</guid>
+    <description>At 12 frames per second on a real soundstage, the viewer’s eye fills in gravity, breath, and intention—a lesson we carry straight into 3D CG.</description>
+    <pubDate>Wed, 18 Nov 2026 00:00:00 GMT</pubDate>
+    <enclosure url="https://beckllencreative.com/assets/hero-stage.jpg" type="image/jpeg"/>
   </item>
   <item>
-    <title>Is marketing in Hospitality Important?</title>
-    <link>https://beckllencreative.com/article?slug=is-marketing-in-hospitality-important</link>
-    <guid isPermaLink="true">https://beckllencreative.com/article?slug=is-marketing-in-hospitality-important</guid>
-    <description>Is marketing in Hospitality Important?</description>
-    <pubDate>Thu, 26 Feb 2026 22:52:00 GMT</pubDate>
-    <enclosure url="https://cdn.sanity.io/images/1bc130p1/production/70941a8a4c5767e860658a20ddf1d1edd91df720-1519x1013.png" type="image/jpeg"/>
+    <title>Inside Our 12K Resin Replacement-Face Pipeline</title>
+    <link>https://beckllencreative.com/article?slug=3d-printed-replacement-faces-guide</link>
+    <guid isPermaLink="true">https://beckllencreative.com/article?slug=3d-printed-replacement-faces-guide</guid>
+    <description>How ZBrush sculpting, matte 12K resin prints, and tiny neodymium magnets let hand-built puppets act with expressive range.</description>
+    <pubDate>Thu, 29 Oct 2026 00:00:00 GMT</pubDate>
+    <enclosure url="https://beckllencreative.com/assets/studio-workbench.jpg" type="image/jpeg"/>
   </item>
   <item>
-    <title>What is Hospitality Storytelling?</title>
-    <link>https://beckllencreative.com/article?slug=what-is-brand-storytelling</link>
-    <guid isPermaLink="true">https://beckllencreative.com/article?slug=what-is-brand-storytelling</guid>
-    <description>What is Hospitality Storytelling?</description>
-    <pubDate>Thu, 26 Feb 2026 22:49:00 GMT</pubDate>
-    <enclosure url="https://cdn.sanity.io/images/1bc130p1/production/7aa36850c227f0557d6953b6f1a114468e58321f-1519x1013.png" type="image/jpeg"/>
+    <title>Making 3D CG Feel Like Painted Wood, Felt &amp; Clay</title>
+    <link>https://beckllencreative.com/article?slug=tactile-shaders-in-3d-animation</link>
+    <guid isPermaLink="true">https://beckllencreative.com/article?slug=tactile-shaders-in-3d-animation</guid>
+    <description>Scanning real Monster Clay thumbprints, building wool fuzz cards, and breaking sterile CG perfection on Origami Koi.</description>
+    <pubDate>Mon, 12 Oct 2026 00:00:00 GMT</pubDate>
+    <enclosure url="https://beckllencreative.com/assets/film-neon-koi.jpg" type="image/jpeg"/>
+  </item>
+  <item>
+    <title>Lighting 1:6 Miniature Sets Like Full-Scale Cinema</title>
+    <link>https://beckllencreative.com/article?slug=lighting-miniature-sets-like-imax</link>
+    <guid isPermaLink="true">https://beckllencreative.com/article?slug=lighting-miniature-sets-like-imax</guid>
+    <description>Lessons from Midnight Viaduct: why tiny practical bulbs, black wrap flags, and macro lens discipline sell real monumental scale.</description>
+    <pubDate>Tue, 22 Sep 2026 00:00:00 GMT</pubDate>
+    <enclosure url="https://beckllencreative.com/assets/film-night-train.jpg" type="image/jpeg"/>
   </item>
   </channel>
 </rss>

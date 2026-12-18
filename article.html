@@ -273,7 +273,7 @@
     </footer>
 
     <script type="module">
-        import { initNavigation } from './studio.js?v=20261217';
+        import { initNavigation, STUDIO_ARTICLES, LEGACY_POST_SLUGS } from './studio.js?v=20261217';
         import { createClient } from 'https://esm.sh/@sanity/client';
         import { toHTML } from 'https://esm.sh/@portabletext/to-html';
 
@@ -282,53 +282,6 @@
         const SANITY_CONFIG = { projectId: '1bc130p1', dataset: 'production', apiVersion: '2024-02-24', useCdn: true };
         const client = createClient(SANITY_CONFIG);
         const fmt = d => d ? new Date(d).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : '';
-
-        const FALLBACK_POSTS = [
-            {
-                slug: 'why-shooting-on-twos-feels-alive',
-                title: 'Why Shooting on Twos Still Beats Hyper-Smooth 60fps',
-                category: 'Animation Craft',
-                date: '2026-11-18',
-                image: './assets/hero-stage.jpg',
-                body: [
-                    { _type: 'block', children: [{ _type: 'span', text: 'When we animate a puppet on twos—holding each physical pose for two cinema frames at 24fps—something magical happens inside the viewer’s eye. Instead of gliding like weightless pixels, every gesture carries deliberate physical effort.' }] },
-                    { _type: 'block', children: [{ _type: 'span', text: 'On our 3D CG productions, we borrow the exact same timing discipline. By breaking spline curves and stepping key poses onto twos while letting camera moves glide on ones, digital worlds inherit the warmth of a handmade soundstage.' }] }
-                ]
-            },
-            {
-                slug: '3d-printed-replacement-faces-guide',
-                title: 'Inside Our 12K Resin Replacement-Face Pipeline',
-                category: 'Fabrication',
-                date: '2026-10-29',
-                image: './assets/studio-workbench.jpg',
-                body: [
-                    { _type: 'block', children: [{ _type: 'span', text: 'Traditional clay replacement sculpting gives puppets incredible charm, but modern 12K matte resin printing lets us bridge digital precision with hand-painted physical texture.' }] },
-                    { _type: 'block', children: [{ _type: 'span', text: 'Each character head houses embedded neodymium magnets so our animators can swap phonetic mouth shapes and brow micro-expressions in seconds between Dragonframe exposures.' }] }
-                ]
-            },
-            {
-                slug: 'tactile-shaders-in-3d-animation',
-                title: 'Making 3D CG Feel Like Painted Wood, Felt & Clay',
-                category: '3D Look-Dev',
-                date: '2026-10-12',
-                image: './assets/film-neon-koi.jpg',
-                body: [
-                    { _type: 'block', children: [{ _type: 'span', text: 'The quickest way to make a 3D film feel sterile is uniform specular highlights and mathematically flat surfaces. In our look-dev library, every shader begins with real-world surface scans.' }] },
-                    { _type: 'block', children: [{ _type: 'span', text: 'We layer subtle clay thumbprint normal maps, wool micro-fuzz cards, and asymmetric edge wear so CG characters look as if you could reach into the frame and pick them up.' }] }
-                ]
-            },
-            {
-                slug: 'lighting-miniature-sets-like-imax',
-                title: 'Lighting 1:6 Miniature Sets Like Full-Scale Cinema',
-                category: 'Cinematography',
-                date: '2026-09-22',
-                image: './assets/film-night-train.jpg',
-                body: [
-                    { _type: 'block', children: [{ _type: 'span', text: 'Miniature cinematography lives or dies by how light wraps around tiny surfaces. A single hard overhead bulb instantly shrinks a set into a toy tabletop.' }] },
-                    { _type: 'block', children: [{ _type: 'span', text: 'Instead, we use miniature tungsten practicals tucked into lanterns and train windows, paired with cool volumetric rim light and flagged bounce cards to mimic full-scale atmospheric depth.' }] }
-                ]
-            }
-        ];
 
         const params = new URLSearchParams(window.location.search);
         const slug = params.get('slug');
@@ -368,22 +321,27 @@
 
         async function loadArticle() {
             if (!slug) { showError(); return; }
-            try {
-                const post = await client.fetch(`
-                    *[_type == "post" && slug.current == $slug][0] {
-                        title, body,
-                        "image": mainImage.asset->url,
-                        "category": categories[0]->title,
-                        "author": author->name,
-                        "date": coalesce(publishedAt, _createdAt)
-                    }
-                `, { slug });
-                if (post) { renderPost(post); return; }
-            } catch (e) {
-                console.error('Sanity fetch failed:', e);
+            const localArticle = STUDIO_ARTICLES.find(p => p.slug === slug);
+            if (localArticle) {
+                renderPost(localArticle);
+                return;
             }
-            const fallback = FALLBACK_POSTS.find(p => p.slug === slug);
-            if (fallback) { renderPost(fallback); return; }
+            if (!LEGACY_POST_SLUGS.has(slug)) {
+                try {
+                    const post = await client.fetch(`
+                        *[_type == "post" && slug.current == $slug][0] {
+                            title, body,
+                            "image": mainImage.asset->url,
+                            "category": categories[0]->title,
+                            "author": author->name,
+                            "date": coalesce(publishedAt, _createdAt)
+                        }
+                    `, { slug });
+                    if (post) { renderPost(post); return; }
+                } catch (e) {
+                    console.error('Sanity fetch failed:', e);
+                }
+            }
             showError();
         }
 

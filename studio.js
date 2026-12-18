@@ -83,6 +83,78 @@ export const STUDIO_FILMS = [
     }
 ];
 
+export const LEGACY_POST_SLUGS = new Set([
+    'isn-t-it-weird',
+    'hotels-and-marketing',
+    'is-marketing-in-hospitality-important',
+    'what-is-brand-storytelling'
+]);
+
+export const STUDIO_ARTICLES = [
+    {
+        slug: 'why-shooting-on-twos-feels-alive',
+        title: 'Why Shooting on Twos Still Beats Hyper-Smooth 60fps',
+        excerpt: 'At 12 frames per second on a real soundstage, the viewer’s eye fills in gravity, breath, and intention—a lesson we carry straight into 3D CG.',
+        category: 'Animation Craft',
+        author: 'Jeremy H.',
+        date: '2026-11-18',
+        image: './assets/hero-stage.jpg',
+        body: [
+            { _type: 'block', style: 'normal', children: [{ _type: 'span', text: 'During our third week on The Lantern Bridge stage, we ran a side-by-side frame test on a 1:6 clay traveler crossing wet stone. One pass was shot on ones—twenty-four tiny physical adjustments for every single second of screen time. The second pass was shot on twos, holding each pose for two frames at twelve distinct poses per second.' }] },
+            { _type: 'block', style: 'h2', children: [{ _type: 'span', text: 'Weight lives in the gaps between frames' }] },
+            { _type: 'block', style: 'normal', children: [{ _type: 'span', text: 'On paper, twenty-four unique poses should look twice as lifelike. Under the studio monitor, the opposite happened. Shooting on ones smoothed away the micro-tension of a boot finding grip on moss; shooting on twos let the audience feel the weight of the lantern and the hesitation before a step.' }] },
+            { _type: 'block', style: 'blockquote', children: [{ _type: 'span', text: 'When every pose earns its keep on stage, the audience leans in—their imagination completes the motion between exposures.' }] },
+            { _type: 'block', style: 'normal', children: [{ _type: 'span', text: 'We apply the exact same cadence to our stylized 3D CG productions. By stepping character splines onto twos while keeping subtle camera drift and atmospheric dust on ones, digital films inherit the unmistakable heartbeat of stop-motion.' }] }
+        ]
+    },
+    {
+        slug: '3d-printed-replacement-faces-guide',
+        title: 'Inside Our 12K Resin Replacement-Face Pipeline',
+        excerpt: 'How ZBrush sculpting, matte 12K resin prints, and tiny neodymium magnets let hand-built puppets act with expressive range.',
+        category: 'Fabrication',
+        author: 'Zakei A.',
+        date: '2026-10-29',
+        image: './assets/studio-workbench.jpg',
+        body: [
+            { _type: 'block', style: 'normal', children: [{ _type: 'span', text: 'Traditional plasticine puppets are pure joy to sculpt on camera, but under hot tungsten stage lights soft clay remembers every stray thumbprint during a fourteen-hour shoot day. For The Clockwork Oak, we needed crisp phonetic lip-sync without losing handmade warmth.' }] },
+            { _type: 'block', style: 'h2', children: [{ _type: 'span', text: 'Bridging digital sculpts and physical paint' }] },
+            { _type: 'block', style: 'normal', children: [{ _type: 'span', text: 'We sculpted forty-eight modular faceplates in ZBrush—from subtle half-blinks to wide-eyed wonder—retaining slight chisel bevels and asymmetrical brow ridges so nothing read as sterile CAD geometry. Each plate printed at 12K resolution in matte bone-toned resin.' }] },
+            { _type: 'block', style: 'normal', children: [{ _type: 'span', text: 'After curing, our fabrication bench sanded every seam line, anchored twin 3mm neodymium magnets behind the cheekbones, and hand-glazed freckles and warm cheek undertones with matte acrylic washes. On stage, an animator can swap an entire emotional beat in four seconds without nudging the steel armature underneath.' }] }
+        ]
+    },
+    {
+        slug: 'tactile-shaders-in-3d-animation',
+        title: 'Making 3D CG Feel Like Painted Wood, Felt & Clay',
+        excerpt: 'Scanning real Monster Clay thumbprints, building wool fuzz cards, and breaking sterile CG perfection on Origami Koi.',
+        category: '3D Look-Dev',
+        author: 'Zakei A.',
+        date: '2026-10-12',
+        image: './assets/film-neon-koi.jpg',
+        body: [
+            { _type: 'block', style: 'normal', children: [{ _type: 'span', text: 'Audiences can spot default 3D shaders in half a second: razor-sharp edges, mathematically uniform roughness, and lighting that never scatters through real dust. When we designed Origami Koi, our rule was simple—every surface in the scene had to feel like something you could hold in your palm.' }] },
+            { _type: 'block', style: 'h2', children: [{ _type: 'span', text: 'Scanning real imperfections off the workbench' }] },
+            { _type: 'block', style: 'normal', children: [{ _type: 'span', text: 'Instead of relying purely on procedural noise, we pressed real thumbprints into blocks of gray sculpting clay, photographed them under raking cross-polarized light, and baked those micro-ridges directly into our Blender roughness and bump libraries.' }] },
+            { _type: 'block', style: 'blockquote', children: [{ _type: 'span', text: 'Imperfection isn’t a post-process filter—it lives in how paint pools in a woodgrain corner and how paper fibers catch a neon puddle.' }] },
+            { _type: 'block', style: 'normal', children: [{ _type: 'span', text: 'Combined with subtle hand-animated boil on lantern paper textures and stepped 12fps fish fin arcs, the final 3D frames sit comfortably right alongside our physical stop-motion reels.' }] }
+        ]
+    },
+    {
+        slug: 'lighting-miniature-sets-like-imax',
+        title: 'Lighting 1:6 Miniature Sets Like Full-Scale Cinema',
+        excerpt: 'Lessons from Midnight Viaduct: why tiny practical bulbs, black wrap flags, and macro lens discipline sell real monumental scale.',
+        category: 'Cinematography',
+        author: 'Jeremy H.',
+        date: '2026-09-22',
+        image: './assets/film-night-train.jpg',
+        body: [
+            { _type: 'block', style: 'normal', children: [{ _type: 'span', text: 'The fastest way to shrink a two-foot miniature viaduct into a tabletop toy is blasting it with a single wide softbox overhead. Real scale comes from contrast ratio, narrow depth-of-field discipline, and light sources that look motivated from inside the miniature world itself.' }] },
+            { _type: 'block', style: 'h2', children: [{ _type: 'span', text: 'Practical tungsten inside brass & basswood' }] },
+            { _type: 'block', style: 'normal', children: [{ _type: 'span', text: 'On Midnight Viaduct, we wired grain-of-wheat 2700K incandescent bulbs inside every passenger carriage and tucked a focused pin-spot under the cotton-wool locomotive steam. Cool cyan bounce cards off-camera carved out the canyon snowbanks without washing out the warm cabin glow.' }] },
+            { _type: 'block', style: 'normal', children: [{ _type: 'span', text: 'Paired with a 50mm macro prime stopped down for crisp foreground stone arches and soft atmospheric haze in the valley, our motion-controlled Dragonframe slider sweeps made an eight-foot studio table feel like an alpine mountain pass.' }] }
+        ]
+    }
+];
+
 export function initNavigation() {
     const nav = document.getElementById('nav');
     if (nav && nav.classList.contains('over-video')) {

@@ -324,48 +324,13 @@
     </footer>
 
     <script type="module">
-        import { initNavigation } from './studio.js?v=20261217';
+        import { initNavigation, STUDIO_ARTICLES, LEGACY_POST_SLUGS } from './studio.js?v=20261217';
         import { createClient } from 'https://esm.sh/@sanity/client';
 
         initNavigation();
 
         const SANITY_CONFIG = { projectId: '1bc130p1', dataset: 'production', apiVersion: '2024-02-24', useCdn: true };
         const BLOG_POST_BASE_URL = '/article?slug=';
-        const FALLBACK_POSTS = [
-            {
-                slug: 'why-shooting-on-twos-feels-alive',
-                title: 'Why Shooting on Twos Still Beats Hyper-Smooth 60fps',
-                excerpt: 'At 12 frames per second, the human brain fills in weight, intention, and charm—even inside pure 3D CG pipelines.',
-                category: 'Animation Craft',
-                date: '2026-11-18',
-                image: './assets/hero-stage.jpg'
-            },
-            {
-                slug: '3d-printed-replacement-faces-guide',
-                title: 'Inside Our 12K Resin Replacement-Face Pipeline',
-                excerpt: 'How digital ZBrush sculpting and magnetic faceplates let stop-motion puppets act with subtle micro-expressions.',
-                category: 'Fabrication',
-                date: '2026-10-29',
-                image: './assets/studio-workbench.jpg'
-            },
-            {
-                slug: 'tactile-shaders-in-3d-animation',
-                title: 'Making 3D CG Feel Like Painted Wood, Felt & Clay',
-                excerpt: 'Scanned thumbprints, cloth fuzz cards, and imperfect tungsten falloff turn cold polygons into miniature cinema.',
-                category: '3D Look-Dev',
-                date: '2026-10-12',
-                image: './assets/film-neon-koi.jpg'
-            },
-            {
-                slug: 'lighting-miniature-sets-like-imax',
-                title: 'Lighting 1:6 Miniature Sets Like Full-Scale Cinema',
-                excerpt: 'Why tiny practical bulbs, diffusion flags, and depth-of-field discipline sell scale better than any filter.',
-                category: 'Cinematography',
-                date: '2026-09-22',
-                image: './assets/film-night-train.jpg'
-            }
-        ];
-
         const client = createClient(SANITY_CONFIG);
         const fmt = d => d ? new Date(d).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : '';
 
@@ -410,7 +375,7 @@
                         <div class="post-card-body">
                             <span class="post-tag">${p.category || 'Studio Note'}</span>
                             <h3 class="post-card-title">${p.title}</h3>
-                            <p class="post-card-excerpt">${(p.excerpt || '').substring(0, 140)}</p>
+                            <p class="post-card-excerpt">${(p.excerpt || '').length > 145 ? (p.excerpt || '').substring(0, 142).replace(/\s+\S*$/, '') + '…' : (p.excerpt || '')}</p>
                             <div class="post-card-footer">
                                 <span class="post-date">${fmt(p.date)}</span>
                                 <span class="read-link">→</span>
@@ -432,10 +397,11 @@
                         "category": categories[0]->title,
                         "date": coalesce(publishedAt, _createdAt)
                     }`);
-                render(posts?.length ? posts : FALLBACK_POSTS);
+                const active = (posts || []).filter(p => p?.slug && !LEGACY_POST_SLUGS.has(p.slug));
+                render(active.length ? active : STUDIO_ARTICLES);
             } catch (e) {
                 console.error(e);
-                render(FALLBACK_POSTS);
+                render(STUDIO_ARTICLES);
             }
         }
         load();
