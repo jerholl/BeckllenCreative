@@ -18,6 +18,7 @@ import { ScheduleModule } from './components/ScheduleModule';
 import { ScreenplayModule } from './components/ScreenplayModule';
 import { StoryboardModule } from './components/StoryboardModule';
 import { StudioHomeView } from './components/StudioHomeView';
+import { SyncModal } from './components/SyncModal';
 import { TimeSprintModule } from './components/TimeSprintModule';
 import { TodoModule } from './components/TodoModule';
 import { useWorkspace, WorkspaceProvider } from './context/WorkspaceContext';
@@ -53,6 +54,7 @@ const WorkspaceShell: React.FC = () => {
   } = useWorkspace();
 
   const [activeTab, setActiveTab] = useState<TabKey>(getInitialTabFromHash);
+  const [showSyncModal, setShowSyncModal] = useState(false);
   const [showNewProj, setShowNewProj] = useState(false);
   const [newProjTitle, setNewProjTitle] = useState('');
   const [newProjCode, setNewProjCode] = useState('BC-016');
@@ -206,24 +208,50 @@ const WorkspaceShell: React.FC = () => {
           </div>
 
           <div className="topbar-right">
-            {snapshot.activeSprint && (
-              <button
-                type="button"
-                className="sprint-topbar-pill"
-                onClick={() => navigateTab('sprints')}
-                title="Active time sprint running — click to view or clock off"
-              >
-                <span className="sprint-pulse-dot" />
-                <span>
-                  {snapshot.crew.find((c) => c.id === snapshot.activeSprint?.crewId)?.name ?? 'Sprint'} •{' '}
-                  {snapshot.activeSprint.targetMinutes === 60 ? '1h' : '30m'} Running
-                </span>
-              </button>
-            )}
-            <span className="sync-pill" title="IndexedDB + BroadcastChannel cross-tab sync">
-              <span className="sync-dot" />
-              {syncStatus.mode === 'local' ? 'Local Sync Ready' : 'Cloud Synced'}
-            </span>
+            {(() => {
+              const running = snapshot.activeSprints ?? (snapshot.activeSprint ? [snapshot.activeSprint] : []);
+              if (running.length === 0) return null;
+              const label =
+                running.length === 1
+                  ? `${snapshot.crew.find((c) => c.id === running[0].crewId)?.name ?? 'Sprint'} • ${
+                      running[0].targetMinutes === 60 ? '1h' : '30m'
+                    } Running`
+                  : `${running.length} Sprints Running`;
+              return (
+                <button
+                  type="button"
+                  className="sprint-topbar-pill"
+                  onClick={() => navigateTab('sprints')}
+                  title="Active time sprint(s) running — click to view or clock off"
+                >
+                  <span className="sprint-pulse-dot" />
+                  <span>{label}</span>
+                </button>
+              );
+            })()}
+            <button
+              type="button"
+              className="sync-pill sync-pill-btn"
+              onClick={() => setShowSyncModal(true)}
+              title="Click to backup, transfer across browsers, or connect Team Cloud Sync"
+            >
+              <span
+                className="sync-dot"
+                style={{
+                  background:
+                    syncStatus.mode === 'remote'
+                      ? syncStatus.connected
+                        ? 'var(--teal)'
+                        : '#f59e0b'
+                      : 'var(--teal)',
+                }}
+              />
+              {syncStatus.mode === 'remote'
+                ? syncStatus.connected
+                  ? 'Cloud Synced'
+                  : 'Cloud Sync Error'
+                : 'Local Only • Save / Sync'}
+            </button>
           </div>
         </header>
 
@@ -238,6 +266,8 @@ const WorkspaceShell: React.FC = () => {
           {activeTab === 'sprints' && <TimeSprintModule />}
         </main>
       </div>
+
+      {showSyncModal && <SyncModal onClose={() => setShowSyncModal(false)} />}
     </div>
   );
 };

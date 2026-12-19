@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { createSeedWorkspace } from '../data/seedProject';
-import { syncAdapter, SyncStatus } from '../services/syncAdapter';
+import { localSyncAdapter, syncAdapter, SyncStatus } from '../services/syncAdapter';
 import {
   BreakdownItem,
   BudgetLineItem,
@@ -40,6 +40,8 @@ interface WorkspaceContextValue {
   releaseSceneLock: (sceneId: UUID) => void;
   isSceneLockedByOther: (sceneId: UUID) => SceneLock | null;
   resetDemoData: () => Promise<void>;
+  importWorkspaceBackup: (jsonText: string) => void;
+  setSyncStatusPartial: (status: Partial<SyncStatus>) => void;
 }
 
 const WorkspaceContext = createContext<WorkspaceContextValue | null>(null);
@@ -67,9 +69,13 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       setSnapshot(incoming);
       setSyncStatus((s) => ({ ...s, lastSyncedAt: incoming.updatedAt }));
     });
+    const unsubStatus = localSyncAdapter.onStatusChange((partial) => {
+      setSyncStatus((s) => ({ ...s, ...partial }));
+    });
     return () => {
       mounted = false;
       unsubscribe();
+      unsubStatus();
     };
   }, []);
 
@@ -204,6 +210,17 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setSnapshot(fresh);
   }, []);
 
+  const importWorkspaceBackup = useCallback((jsonText: string) => {
+    const imported = localSyncAdapter.importSnapshot(jsonText);
+    snapshotRef.current = imported;
+    setSnapshot(imported);
+    setSyncStatus((s) => ({ ...s, lastSyncedAt: imported.updatedAt }));
+  }, []);
+
+  const setSyncStatusPartial = useCallback((partial: Partial<SyncStatus>) => {
+    setSyncStatus((s) => ({ ...s, ...partial }));
+  }, []);
+
   const value = useMemo<WorkspaceContextValue>(() => {
     const activeProject =
       snapshot?.projects.find((p) => p.id === snapshot.activeProjectId) ?? snapshot?.projects[0] ?? null;
@@ -235,6 +252,8 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       releaseSceneLock,
       isSceneLockedByOther,
       resetDemoData,
+      importWorkspaceBackup,
+      setSyncStatusPartial,
     };
   }, [
     snapshot,
@@ -247,6 +266,8 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     releaseSceneLock,
     isSceneLockedByOther,
     resetDemoData,
+    importWorkspaceBackup,
+    setSyncStatusPartial,
   ]);
 
   return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>;

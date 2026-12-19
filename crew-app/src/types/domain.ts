@@ -357,6 +357,7 @@ export interface WorkspaceSnapshot {
   budgetAccounts: BudgetAccount[];
   budgetLines: BudgetLineItem[];
   activeSprint?: ActiveTimeSprint | null;
+  activeSprints?: ActiveTimeSprint[];
   timeSprints?: TimeSprintEntry[];
   dailyNotes?: DailyNoteEntry[];
 }

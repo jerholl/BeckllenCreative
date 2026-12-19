@@ -95,7 +95,7 @@ export const TimeSprintModule: React.FC = () => {
   const [selectedDate, setSelectedDate] = useState(todayKey);
 
   const crew = snapshot?.crew ?? [];
-  const activeSprint = snapshot?.activeSprint ?? null;
+  const activeSprints = snapshot?.activeSprints ?? (snapshot?.activeSprint ? [snapshot.activeSprint] : []);
   const allSprints = snapshot?.timeSprints ?? [];
   const allDailyNotes = snapshot?.dailyNotes ?? [];
   const productions = snapshot?.productions ?? [];
@@ -134,11 +134,11 @@ export const TimeSprintModule: React.FC = () => {
   }, [crew, selectedCrewId]);
 
   useEffect(() => {
-    if (!activeSprint) return;
+    if (activeSprints.length === 0) return;
     setNowMs(Date.now());
     const id = window.setInterval(() => setNowMs(Date.now()), 1000);
     return () => window.clearInterval(id);
-  }, [activeSprint?.id]);
+  }, [activeSprints.length]);
 
   const monthKeyPrefix = `${viewYear}-${pad2(viewMonth + 1)}`;
 
@@ -218,15 +218,6 @@ export const TimeSprintModule: React.FC = () => {
   const activeCrewMember =
     crew.find((c) => c.id === selectedCrewId) ?? crew[0] ?? null;
 
-  const activeElapsedSeconds = activeSprint
-    ? Math.max(0, Math.floor((nowMs - new Date(activeSprint.startedAt).getTime()) / 1000))
-    : 0;
-  const activeTargetSeconds = activeSprint ? activeSprint.targetMinutes * 60 : 1800;
-  const activeRemainingOrOver = activeTargetSeconds - activeElapsedSeconds;
-  const activeProgressPct = activeSprint
-    ? Math.min(100, Math.round((activeElapsedSeconds / activeTargetSeconds) * 100))
-    : 0;
-
   const selectedDaySprints = (sprintsByDate.get(selectedDate) ?? []).slice().sort((a, b) =>
     a.startedAt.localeCompare(b.startedAt)
   );
@@ -263,21 +254,15 @@ export const TimeSprintModule: React.FC = () => {
     setSprintAlert(null);
     setSelectedDate(dateKey);
 
-    // Clicking the currently running block again clocks off cleanly
-    if (
-      activeSprint &&
-      activeSprint.date === dateKey &&
-      activeSprint.targetMinutes === targetMinutes
-    ) {
-      clockOffActiveSprint();
-      return;
-    }
-
-    if (activeSprint) {
-      const runningMember = crew.find((c) => c.id === activeSprint.crewId)?.name ?? 'Crew';
-      setSprintAlert(
-        `${runningMember} already has a ${activeSprint.targetMinutes}m sprint running on ${activeSprint.date}. Click "Clock Off & Log" first.`
-      );
+    // If THIS selected crew member already has this block running on this date, clicking toggles it off cleanly
+    const existingForRunner = activeSprints.find(
+      (s) =>
+        s.crewId === activeCrewMember.id &&
+        s.date === dateKey &&
+        s.targetMinutes === targetMinutes
+    );
+    if (existingForRunner) {
+      clockOffSprint(existingForRunner.id);
       return;
     }
 
@@ -292,43 +277,56 @@ export const TimeSprintModule: React.FC = () => {
       notes: '',
     };
 
-    mutateSnapshot((prev) => ({
-      ...prev,
-      activeSprint: nextActive,
-    }));
+    mutateSnapshot((prev) => {
+      const current = prev.activeSprints ?? (prev.activeSprint ? [prev.activeSprint] : []);
+      return {
+        ...prev,
+        activeSprint: null,
+        activeSprints: [...current, nextActive],
+      };
+    });
   }
 
-  function clockOffActiveSprint() {
-    if (!activeSprint) return;
+  function clockOffSprint(sprintId: UUID) {
+    const targetSprint = activeSprints.find((s) => s.id === sprintId);
+    if (!targetSprint) return;
     const endedAt = nowIso();
     const actualSeconds = Math.max(
       1,
-      Math.round((new Date(endedAt).getTime() - new Date(activeSprint.startedAt).getTime()) / 1000)
+      Math.round((new Date(endedAt).getTime() - new Date(targetSprint.startedAt).getTime()) / 1000)
     );
-    const varianceSeconds = actualSeconds - activeSprint.targetMinutes * 60;
+    const varianceSeconds = actualSeconds - targetSprint.targetMinutes * 60;
 
     setPendingCompletion({
-      sprint: activeSprint,
+      sprint: targetSprint,
       endedAt,
       actualSeconds,
       varianceSeconds,
     });
-    setAccomplishmentInput(activeSprint.notes ?? '');
-    setCompletionBoardTag(activeSprint.production ?? 'General');
+    setAccomplishmentInput(targetSprint.notes ?? '');
+    setCompletionBoardTag(targetSprint.production ?? 'General');
     setSprintAlert(null);
 
-    mutateSnapshot((prev) => ({
-      ...prev,
-      activeSprint: null,
-    }));
+    mutateSnapshot((prev) => {
+      const current = prev.activeSprints ?? (prev.activeSprint ? [prev.activeSprint] : []);
+      return {
+        ...prev,
+        activeSprint: null,
+        activeSprints: current.filter((s) => s.id !== sprintId),
+      };
+    });
   }
 
-  function cancelActiveSprint() {
+  function cancelActiveSprint(sprintId: UUID) {
     setSprintAlert(null);
-    mutateSnapshot((prev) => ({
-      ...prev,
-      activeSprint: null,
-    }));
+    mutateSnapshot((prev) => {
+      const current = prev.activeSprints ?? (prev.activeSprint ? [prev.activeSprint] : []);
+      return {
+        ...prev,
+        activeSprint: null,
+        activeSprints: current.filter((s) => s.id !== sprintId),
+      };
+    });
   }
 
   function savePendingSprint(e: React.FormEvent) {
@@ -478,10 +476,6 @@ export const TimeSprintModule: React.FC = () => {
     setShowAddCrew(false);
   }
 
-  const runningMember = activeSprint
-    ? crew.find((c) => c.id === activeSprint.crewId) ?? activeCrewMember
-    : null;
-
   return (
     <div className="module-stack">
       {/* Header + Summary Metrics */}
@@ -589,76 +583,94 @@ export const TimeSprintModule: React.FC = () => {
         </div>
       </div>
 
-      {/* Live Running Sprint Banner */}
-      {activeSprint && (
-        <div
-          className={`sprint-live-banner ${
-            activeElapsedSeconds > activeTargetSeconds ? 'is-over' : ''
-          }`}
-        >
-          <div className="sprint-live-main">
-            <div className="sprint-live-badge-row">
-              <span className="sprint-pulse-dot" />
-              <span className="mono-badge">
-                {runningMember?.name ?? 'Crew'} • {activeSprint.targetMinutes === 60 ? '1 HR' : '30 MIN'} SPRINT
-              </span>
-              <span className="mono-dim">{activeSprint.date}</span>
-              {activeSprint.production && (
-                <span className="sprint-board-tag">{activeSprint.production}</span>
-              )}
-            </div>
-            <div className="sprint-live-timer-row">
-              <strong className="sprint-live-clock">
-                {formatDurationClock(activeElapsedSeconds)}
-              </strong>
-              <span
-                className={`sprint-variance-pill ${
-                  activeElapsedSeconds > activeTargetSeconds ? 'tone-over' : 'tone-under'
-                }`}
-              >
-                {activeElapsedSeconds > activeTargetSeconds
-                  ? `OVER target by ${formatDurationHuman(activeElapsedSeconds - activeTargetSeconds)}`
-                  : `${formatDurationHuman(activeRemainingOrOver)} left of ${activeSprint.targetMinutes}m`}
-              </span>
-            </div>
-            <div className="sprint-progress-track">
+      {/* Live Running Sprints (multiple crew can sprint simultaneously) */}
+      {activeSprints.length > 0 && (
+        <div className="sprint-live-stack">
+          {activeSprints.map((sprint) => {
+            const runner = crew.find((c) => c.id === sprint.crewId);
+            const elapsedSec = Math.max(
+              0,
+              Math.floor((nowMs - new Date(sprint.startedAt).getTime()) / 1000)
+            );
+            const targetSec = sprint.targetMinutes * 60;
+            const remainingOrOver = targetSec - elapsedSec;
+            const progressPct = Math.min(100, Math.round((elapsedSec / targetSec) * 100));
+            return (
               <div
-                className="sprint-progress-fill"
-                style={{ width: `${activeProgressPct}%` }}
-              />
-            </div>
-          </div>
+                key={sprint.id}
+                className={`sprint-live-banner ${elapsedSec > targetSec ? 'is-over' : ''}`}
+              >
+                <div className="sprint-live-main">
+                  <div className="sprint-live-badge-row">
+                    <span className="sprint-pulse-dot" />
+                    <span className="mono-badge">
+                      {runner?.name ?? 'Crew'} • {sprint.targetMinutes === 60 ? '1 HR' : '30 MIN'} SPRINT
+                    </span>
+                    <span className="mono-dim">{sprint.date}</span>
+                    {sprint.production && (
+                      <span className="sprint-board-tag">{sprint.production}</span>
+                    )}
+                  </div>
+                  <div className="sprint-live-timer-row">
+                    <strong className="sprint-live-clock">
+                      {formatDurationClock(elapsedSec)}
+                    </strong>
+                    <span
+                      className={`sprint-variance-pill ${
+                        elapsedSec > targetSec ? 'tone-over' : 'tone-under'
+                      }`}
+                    >
+                      {elapsedSec > targetSec
+                        ? `OVER target by ${formatDurationHuman(elapsedSec - targetSec)}`
+                        : `${formatDurationHuman(remainingOrOver)} left of ${sprint.targetMinutes}m`}
+                    </span>
+                  </div>
+                  <div className="sprint-progress-track">
+                    <div
+                      className="sprint-progress-fill"
+                      style={{ width: `${progressPct}%` }}
+                    />
+                  </div>
+                </div>
 
-          <div className="sprint-live-actions">
-            <input
-              className="input-sm"
-              placeholder="Quick working note (optional)..."
-              value={activeSprint.notes ?? ''}
-              onChange={(e) => {
-                const val = e.target.value;
-                mutateSnapshot((prev) =>
-                  prev.activeSprint
-                    ? { ...prev, activeSprint: { ...prev.activeSprint, notes: val } }
-                    : prev
-                );
-              }}
-            />
-            <button
-              type="button"
-              className="btn-accent"
-              onClick={clockOffActiveSprint}
-            >
-              <Square size={14} /> Clock Off &amp; Log
-            </button>
-            <button
-              type="button"
-              className="btn-ghost-sm"
-              onClick={cancelActiveSprint}
-              title="Discard running timer"
-            >
-              <X size={14} /> Cancel
-            </button>
-          </div>
+                <div className="sprint-live-actions">
+                  <input
+                    className="input-sm"
+                    placeholder="Quick working note (optional)..."
+                    value={sprint.notes ?? ''}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      mutateSnapshot((prev) => {
+                        const current =
+                          prev.activeSprints ?? (prev.activeSprint ? [prev.activeSprint] : []);
+                        return {
+                          ...prev,
+                          activeSprints: current.map((s) =>
+                            s.id === sprint.id ? { ...s, notes: val } : s
+                          ),
+                        };
+                      });
+                    }}
+                  />
+                  <button
+                    type="button"
+                    className="btn-accent"
+                    onClick={() => clockOffSprint(sprint.id)}
+                  >
+                    <Square size={14} /> Clock Off &amp; Log
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-ghost-sm"
+                    onClick={() => cancelActiveSprint(sprint.id)}
+                    title="Discard running timer"
+                  >
+                    <X size={14} /> Cancel
+                  </button>
+                </div>
+              </div>
+            );
+          })}
         </div>
       )}
 
@@ -709,14 +721,23 @@ export const TimeSprintModule: React.FC = () => {
 
             const dayKey = cell.dateKey;
             const daySprints = sprintsByDate.get(dayKey) ?? [];
+            const dayLiveSprints = activeSprints.filter((s) => s.date === dayKey);
             const dayNotesCount = allDailyNotes.filter((n) => n.date === dayKey).length;
             const dayTotalSec = daySprints.reduce((sum, s) => sum + s.actualSeconds, 0);
             const isToday = dayKey === todayKey;
             const isSelected = dayKey === selectedDate;
-            const running30 =
-              activeSprint?.date === dayKey && activeSprint.targetMinutes === 30;
-            const running60 =
-              activeSprint?.date === dayKey && activeSprint.targetMinutes === 60;
+            const running30 = Boolean(
+              activeCrewMember &&
+                dayLiveSprints.some(
+                  (s) => s.crewId === activeCrewMember.id && s.targetMinutes === 30
+                )
+            );
+            const running60 = Boolean(
+              activeCrewMember &&
+                dayLiveSprints.some(
+                  (s) => s.crewId === activeCrewMember.id && s.targetMinutes === 60
+                )
+            );
 
             return (
               <div
@@ -766,8 +787,23 @@ export const TimeSprintModule: React.FC = () => {
                   </button>
                 </div>
 
-                {/* Logged sprint chips on this day */}
+                {/* Active + Logged sprint chips on this day */}
                 <div className="sprint-day-chips">
+                  {dayLiveSprints.map((live) => {
+                    const person = crew.find((c) => c.id === live.crewId);
+                    return (
+                      <div
+                        key={live.id}
+                        className="sprint-day-chip is-live"
+                        title={`${person?.name ?? 'Crew'} is currently running a ${live.targetMinutes}m sprint`}
+                      >
+                        <span className="sprint-pulse-dot" />
+                        <span className="sprint-chip-text">
+                          {person?.name ?? 'Crew'} • {live.targetMinutes === 60 ? '1h' : '30m'} LIVE
+                        </span>
+                      </div>
+                    );
+                  })}
                   {daySprints.slice(0, 3).map((s) => {
                     const person = crew.find((c) => c.id === s.crewId);
                     const variance = formatVarianceBadge(s.varianceSeconds);

@@ -1373,6 +1373,7 @@ export function createSeedWorkspace(): WorkspaceSnapshot {
       },
     ],
     activeSprint: null,
+    activeSprints: [],
     timeSprints: [
       {
         id: newUuid(),
