@@ -86,6 +86,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       if (!current) return;
       const stamped: WorkspaceSnapshot = {
         ...updater(current),
+        isSeedDefault: false,
         updatedAt: nowIso(),
       };
       snapshotRef.current = stamped;

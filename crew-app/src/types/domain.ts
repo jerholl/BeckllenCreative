@@ -338,6 +338,7 @@ export interface DailyNoteEntry {
 export interface WorkspaceSnapshot {
   schemaVersion: number;
   updatedAt: string;
+  isSeedDefault?: boolean;
   activeProjectId: UUID;
   activeCrewId: UUID;
   crew: CrewMember[];

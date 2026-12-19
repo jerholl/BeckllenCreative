@@ -267,7 +267,7 @@ export class LocalSyncAdapter implements SyncAdapter {
   }
 
   async load(createSeed: () => WorkspaceSnapshot): Promise<WorkspaceSnapshot> {
-    consumeInviteFromUrl();
+    const invitedCfg = consumeInviteFromUrl();
     let localSnap: WorkspaceSnapshot | null = null;
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
@@ -287,12 +287,18 @@ export class LocalSyncAdapter implements SyncAdapter {
       if (remote.ok && remote.snapshot) {
         const remoteTime = new Date(remote.snapshot.updatedAt || 0).getTime();
         const localTime = localSnap ? new Date(localSnap.updatedAt || 0).getTime() : 0;
-        if (!localSnap || remoteTime >= localTime) {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(remote.snapshot));
-          this.emitStatus({ mode: 'remote', connected: true, cloudError: null, lastSyncedAt: remote.snapshot.updatedAt });
-          return remote.snapshot;
+        if (invitedCfg || !localSnap || localSnap.isSeedDefault || remoteTime >= localTime) {
+          const applied = { ...remote.snapshot, isSeedDefault: false };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(applied));
+          this.emitStatus({ mode: 'remote', connected: true, cloudError: null, lastSyncedAt: applied.updatedAt });
+          return applied;
         }
-      } else if (!remote.ok) {
+        // Local has newer un-pushed edits: push them up to Cloud
+        void upsertRemoteRow(cfg, localSnap);
+        this.emitStatus({ mode: 'remote', connected: true, cloudError: null, lastSyncedAt: localSnap.updatedAt });
+      } else if (remote.ok) {
+        this.emitStatus({ mode: 'remote', connected: true, cloudError: null });
+      } else {
         this.emitStatus({ mode: 'remote', connected: false, cloudError: remote.error ?? 'Cloud sync failed' });
       }
     }
@@ -300,7 +306,7 @@ export class LocalSyncAdapter implements SyncAdapter {
     if (localSnap) return localSnap;
 
     const seed = createSeed();
-    await this.save(seed);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(seed));
     return seed;
   }
 

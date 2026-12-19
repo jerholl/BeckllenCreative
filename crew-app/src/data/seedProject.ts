@@ -58,6 +58,7 @@ export function createSeedWorkspace(): WorkspaceSnapshot {
   return {
     schemaVersion: 2,
     updatedAt: ts,
+    isSeedDefault: true,
     activeProjectId: projectId,
     activeCrewId: crewJeremyId,
     crew: [
