@@ -2,12 +2,15 @@ export type UUID = string;
 
 export type Department =
   | 'Direction'
+  | 'Camera & G&E'
+  | 'Art & Fabrication'
   | 'Stop-Motion'
-  | '3D / CG'
-  | 'Fabrication'
-  | 'Lighting / DP'
+  | '3D / VFX'
+  | 'Wardrobe & HMU'
   | 'Production'
-  | 'Post / Sound';
+  | 'Post & Sound';
+
+export type FilmMedium = 'Live-Action' | 'Stop-Motion' | '3D CG' | 'Hybrid';
 
 export type TaskStatus = 'not-started' | 'in-progress' | 'done';
 
@@ -66,7 +69,7 @@ export interface Project {
   id: UUID;
   title: string;
   code: string;
-  medium: 'Stop-Motion' | '3D CG' | 'Hybrid';
+  medium: FilmMedium;
   fps: 12 | 24;
   aspectRatio: AspectRatioMask;
   monthLabel: string;

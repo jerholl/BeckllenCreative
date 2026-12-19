@@ -4,7 +4,7 @@ import { ArrowRight, Film, Mail, Play, X } from 'lucide-react';
 interface FilmItem {
   id: string;
   title: string;
-  category: 'stop-motion' | '3d-cg' | 'hybrid';
+  category: 'live-action' | 'stop-motion' | '3d-cg' | 'hybrid';
   badge: string;
   year: string;
   format: string;
@@ -18,6 +18,23 @@ interface FilmItem {
 }
 
 const FILMS: FilmItem[] = [
+  {
+    id: 'glass-harbor',
+    title: 'Glass Harbor',
+    category: 'live-action',
+    badge: 'Live-Action',
+    year: '2026',
+    format: 'Narrative Short • 2.39:1',
+    fps: '24 FPS Anamorphic',
+    scale: 'On-Location Pier 14',
+    pipeline: 'Alexa Mini LF + 16mm Inserts',
+    duration: '14:20',
+    image: './modern_noir_hero.png',
+    summary:
+      'A nocturnal harbor thriller shot on 40mm anamorphic primes across working docks, rain-slicked asphalt, and practical 16mm editing suites.',
+    breakdown:
+      'Principal photography across three night shoots utilizing 18K HMI condors, water-truck wetdowns, Steadicam low-mode tracking, and DaVinci Resolve film emulation.',
+  },
   {
     id: 'lantern-bridge',
     title: 'The Lantern Bridge',
@@ -183,7 +200,7 @@ export const StudioHomeView: React.FC<StudioHomeViewProps> = ({ onOpenTool }) =>
   const [fpsMode, setFpsMode] = useState<12 | 24>(12);
   const [onionSkin, setOnionSkin] = useState(true);
   const [frameNum, setFrameNum] = useState(142);
-  const [filmFilter, setFilmFilter] = useState<'all' | 'stop-motion' | '3d-cg' | 'hybrid'>('all');
+  const [filmFilter, setFilmFilter] = useState<'all' | 'live-action' | 'stop-motion' | '3d-cg' | 'hybrid'>('all');
   const [activeFilm, setActiveFilm] = useState<FilmItem | null>(null);
   const [activeArticle, setActiveArticle] = useState<JournalArticle | null>(null);
   const [contactSent, setContactSent] = useState(false);
@@ -338,13 +355,13 @@ export const StudioHomeView: React.FC<StudioHomeViewProps> = ({ onOpenTool }) =>
         <div className="hero-banner-grid">
           <div>
             <span className="mono-badge" style={{ color: 'var(--teal)', borderColor: 'rgba(56,232,198,0.4)' }}>
-              3D &amp; Stop-Motion Film Studio + Production Workspace
+              Live-Action, 3D &amp; Stop-Motion Film Studio + Crew Suite
             </span>
             <h1 className="hero-h1">
-              Tactile worlds, animated <span>frame by frame.</span>
+              Cinema across live sets &amp; <span>crafted worlds.</span>
             </h1>
             <p className="hero-copy">
-              Beckllen Creative directs stop-motion shorts, stylized 3D films, and miniature brand campaigns—powered right here by our integrated crew pre-production suite.
+              Beckllen Creative produces live-action narrative films, commercials, stop-motion shorts, and stylized 3D VFX—powered right here by our unified crew pre-production suite.
             </p>
             <div className="inline-controls" style={{ marginTop: 18 }}>
               <button type="button" className="btn-accent" onClick={() => onOpenTool('schedule')}>
@@ -448,14 +465,22 @@ export const StudioHomeView: React.FC<StudioHomeViewProps> = ({ onOpenTool }) =>
             <p className="muted-sm">Click any film still to inspect miniature scale, cadence, and pipeline specs.</p>
           </div>
           <div className="inline-controls">
-            {(['all', 'stop-motion', '3d-cg', 'hybrid'] as const).map((cat) => (
+            {(['all', 'live-action', 'stop-motion', '3d-cg', 'hybrid'] as const).map((cat) => (
               <button
                 key={cat}
                 type="button"
                 className={`revision-pill ${filmFilter === cat ? 'active' : ''}`}
                 onClick={() => setFilmFilter(cat)}
               >
-                {cat === 'all' ? 'All Films' : cat === 'stop-motion' ? 'Stop-Motion' : cat === '3d-cg' ? '3D CG' : 'Hybrid & R&D'}
+                {cat === 'all'
+                  ? 'All Films'
+                  : cat === 'live-action'
+                  ? 'Live-Action'
+                  : cat === 'stop-motion'
+                  ? 'Stop-Motion'
+                  : cat === '3d-cg'
+                  ? '3D CG'
+                  : 'Hybrid & R&D'}
               </button>
             ))}
           </div>
@@ -482,7 +507,7 @@ export const StudioHomeView: React.FC<StudioHomeViewProps> = ({ onOpenTool }) =>
         <div className="panel-header-row">
           <div>
             <h2>The Filmmakers</h2>
-            <p className="muted-sm">Directed by co-founders combining miniature soundstage craft with modern 3D pipelines.</p>
+            <p className="muted-sm">Directed by co-founders uniting live-action cinematography, miniature stages, and 3D VFX pipelines.</p>
           </div>
         </div>
         <div className="founders-grid">
@@ -491,7 +516,7 @@ export const StudioHomeView: React.FC<StudioHomeViewProps> = ({ onOpenTool }) =>
             <div>
               <span className="mono-badge" style={{ color: 'var(--accent)' }}>Co-Founder &amp; Director</span>
               <h3 style={{ marginTop: 8 }}>Jeremy H.</h3>
-              <p className="muted-sm">Leads stop-motion camera blocking, miniature cinematography, and Dragonframe stage pacing.</p>
+              <p className="muted-sm">Leads live-action directing, anamorphic camera blocking, and stop-motion soundstage pacing.</p>
             </div>
           </div>
           <div className="founder-card">
@@ -499,7 +524,7 @@ export const StudioHomeView: React.FC<StudioHomeViewProps> = ({ onOpenTool }) =>
             <div>
               <span className="mono-badge" style={{ color: 'var(--teal)' }}>Co-Founder &amp; Creative Director</span>
               <h3 style={{ marginTop: 8 }}>Zakei A.</h3>
-              <p className="muted-sm">Directs stylized 3D look-dev, tactile shader authoring, and visual world-building.</p>
+              <p className="muted-sm">Directs production design, stylized 3D look-dev, VFX integration, and visual world-building.</p>
             </div>
           </div>
         </div>
@@ -553,7 +578,7 @@ export const StudioHomeView: React.FC<StudioHomeViewProps> = ({ onOpenTool }) =>
                 <input name="first_name" placeholder="Name" required style={{ flex: 1 }} />
                 <input type="email" name="email" placeholder="Email" required style={{ flex: 1 }} />
               </div>
-              <textarea name="message" rows={3} placeholder="Tell us about your 3D or stop-motion film project..." required />
+              <textarea name="message" rows={3} placeholder="Tell us about your live-action, 3D, or stop-motion film project..." required />
               <button type="submit" className="btn-accent" disabled={contactSending}>
                 <Film size={14} /> {contactSending ? 'Sending…' : 'Send Production Brief'}
               </button>

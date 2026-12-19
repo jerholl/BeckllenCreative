@@ -5,18 +5,19 @@ import { ScheduleLaneId, Scene, TaskStatus, UUID } from '../types/domain';
 import { nowIso } from '../utils/id';
 
 const LANES: Array<{ id: ScheduleLaneId; title: string; subtitle: string; defaultDate: string }> = [
-  { id: 'week-1', title: 'Week 1 • Script', subtitle: 'Draft lock, revisions & timing pass', defaultDate: '2026-12-04' },
-  { id: 'week-2', title: 'Week 2 • Breakdown / Props', subtitle: 'Armatures, 12K resin faces & miniature builds', defaultDate: '2026-12-10' },
-  { id: 'week-3', title: 'Week 3 • Storyboards', subtitle: 'Camera blocking, lenses & mannequin poses', defaultDate: '2026-12-16' },
-  { id: 'week-4', title: 'Week 4 • Shoot', subtitle: 'Dragonframe capture & 3D render stage', defaultDate: '2026-12-22' },
+  { id: 'week-1', title: 'Week 1 • Script', subtitle: 'Draft lock, revisions & table read', defaultDate: '2026-12-04' },
+  { id: 'week-2', title: 'Week 2 • Breakdown / Props', subtitle: 'Locations, casting, armatures & props', defaultDate: '2026-12-10' },
+  { id: 'week-3', title: 'Week 3 • Storyboards', subtitle: 'Shot lists, lens blocking & mannequin poses', defaultDate: '2026-12-16' },
+  { id: 'week-4', title: 'Week 4 • Shoot', subtitle: 'Principal photography, stage capture & VFX', defaultDate: '2026-12-22' },
 ];
 
 const ROTATING_ROLES = [
-  'Lead Animator + DP',
-  'Fabrication + Rigging',
-  '3D Look-Dev Lead',
-  'Motion Control + Comp',
-  'Sound + Grade Lead',
+  'Director / 1st AD',
+  'Director of Photography',
+  'Gaffer / Key Grip',
+  'Production Design / Props',
+  'Stop-Mo / 3D VFX Lead',
+  'Sound Mixer / Post',
 ];
 
 const STATUS_LABEL: Record<TaskStatus, string> = {

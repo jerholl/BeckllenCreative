@@ -6,12 +6,13 @@ import { newUuid, nowIso } from '../utils/id';
 
 const DEPARTMENTS: Department[] = [
   'Direction',
+  'Camera & G&E',
+  'Art & Fabrication',
   'Stop-Motion',
-  '3D / CG',
-  'Fabrication',
-  'Lighting / DP',
+  '3D / VFX',
+  'Wardrobe & HMU',
   'Production',
-  'Post / Sound',
+  'Post & Sound',
 ];
 
 export const TodoModule: React.FC = () => {
@@ -23,7 +24,7 @@ export const TodoModule: React.FC = () => {
   const [filterState, setFilterState] = useState<'all' | 'open' | 'done'>('all');
 
   const [title, setTitle] = useState('');
-  const [department, setDepartment] = useState<Department>('Stop-Motion');
+  const [department, setDepartment] = useState<Department>('Direction');
   const [sceneId, setSceneId] = useState<UUID | ''>('');
   const [assigneeId, setAssigneeId] = useState<UUID | ''>('');
   const [dueDate, setDueDate] = useState('2026-12-21');

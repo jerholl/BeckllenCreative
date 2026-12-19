@@ -263,14 +263,14 @@ export const ScreenplayModule: React.FC = () => {
     const ts = nowIso();
     const id = newUuid();
     const num = String(projectScenes.length + 1);
-    const body = 'Describe action, puppet staging, and lighting beats here...';
+    const body = 'Describe action, blocking, dialogue, and camera/lighting beats here...';
     const scene: Scene = {
       id,
       projectId: activeProject.id,
       sceneNumber: num,
-      heading: `INT. MINIATURE STAGE ${num} - DAY`,
+      heading: `INT. LOCATION OR STAGE ${num} - DAY`,
       intExt: 'INT.',
-      location: `MINIATURE STAGE ${num}`,
+      location: `LOCATION OR STAGE ${num}`,
       timeOfDay: 'DAY',
       bodyText: body,
       textHash: hashText(body),

@@ -19,6 +19,7 @@ import { StoryboardModule } from './components/StoryboardModule';
 import { StudioHomeView } from './components/StudioHomeView';
 import { TodoModule } from './components/TodoModule';
 import { useWorkspace, WorkspaceProvider } from './context/WorkspaceContext';
+import { FilmMedium } from './types/domain';
 
 type TabKey = 'home' | 'schedule' | 'todos' | 'screenplay' | 'breakdown' | 'storyboard' | 'budget';
 
@@ -53,7 +54,9 @@ const WorkspaceShell: React.FC = () => {
   const [activeTab, setActiveTab] = useState<TabKey>(getInitialTabFromHash);
   const [showNewProj, setShowNewProj] = useState(false);
   const [newProjTitle, setNewProjTitle] = useState('');
-  const [newProjCode, setNewProjCode] = useState('BC-015');
+  const [newProjCode, setNewProjCode] = useState('BC-016');
+  const [newProjMedium, setNewProjMedium] = useState<FilmMedium>('Live-Action');
+  const [newProjFps, setNewProjFps] = useState<12 | 24>(24);
 
   useEffect(() => {
     const onHash = () => setActiveTab(getInitialTabFromHash());
@@ -76,8 +79,8 @@ const WorkspaceShell: React.FC = () => {
     createProject({
       title: newProjTitle.trim(),
       code: newProjCode.trim() || 'BC-NEW',
-      medium: 'Hybrid',
-      fps: 12,
+      medium: newProjMedium,
+      fps: newProjFps,
       aspectRatio: '2.39:1',
     });
     setNewProjTitle('');
@@ -105,7 +108,7 @@ const WorkspaceShell: React.FC = () => {
           </div>
           <div>
             <strong>Beckllen Creative</strong>
-            <small>3D &amp; Stop-Motion</small>
+            <small>Live-Action • 3D • Stop-Mo</small>
           </div>
         </div>
 
@@ -164,7 +167,7 @@ const WorkspaceShell: React.FC = () => {
               <form className="inline-controls" onSubmit={handleCreateProject}>
                 <input
                   className="input-sm"
-                  placeholder="Project title..."
+                  placeholder="Film title..."
                   value={newProjTitle}
                   onChange={(e) => setNewProjTitle(e.target.value)}
                 />
@@ -174,6 +177,28 @@ const WorkspaceShell: React.FC = () => {
                   value={newProjCode}
                   onChange={(e) => setNewProjCode(e.target.value)}
                 />
+                <select
+                  className="select-sm"
+                  value={newProjMedium}
+                  onChange={(e) => {
+                    const med = e.target.value as FilmMedium;
+                    setNewProjMedium(med);
+                    setNewProjFps(med === 'Stop-Motion' ? 12 : 24);
+                  }}
+                >
+                  <option value="Live-Action">Live-Action</option>
+                  <option value="Stop-Motion">Stop-Motion</option>
+                  <option value="3D CG">3D CG</option>
+                  <option value="Hybrid">Hybrid</option>
+                </select>
+                <select
+                  className="select-sm"
+                  value={newProjFps}
+                  onChange={(e) => setNewProjFps(Number(e.target.value) as 12 | 24)}
+                >
+                  <option value={24}>24 FPS</option>
+                  <option value={12}>12 FPS</option>
+                </select>
                 <button type="submit" className="btn-accent">Create</button>
               </form>
             )}
