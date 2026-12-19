@@ -1,40 +1,231 @@
-import React, { useState } from 'react';
-import { Check, Cloud, Copy, Download, RefreshCw, Unlink, Upload, X } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import {
+  Cloud,
+  Download,
+  KeyRound,
+  LogIn,
+  LogOut,
+  Mail,
+  RefreshCw,
+  ShieldCheck,
+  Upload,
+  UserPlus,
+  Users,
+  X,
+} from 'lucide-react';
 import { useWorkspace } from '../context/WorkspaceContext';
 import {
-  buildCloudInviteUrl,
-  clearCloudSyncConfig,
-  CloudSyncConfig,
-  getCloudSyncConfig,
-  localSyncAdapter,
-  saveCloudSyncConfig,
-} from '../services/syncAdapter';
+  fetchStudioMembers,
+  getSupabaseClient,
+  joinBeckllenWorkspace,
+  StudioMemberRecord,
+  updateStudioInviteCode,
+} from '../services/supabaseClient';
+import { localSyncAdapter } from '../services/syncAdapter';
 
 interface SyncModalProps {
   onClose: () => void;
 }
 
-const SUPABASE_SQL = `create table if not exists studio_workspaces (
-  id text primary key,
-  data jsonb not null,
-  updated_at timestamptz default now()
-);
-alter table studio_workspaces enable row level security;
-create policy "team access" on studio_workspaces for all using (true) with check (true);`;
+const PENDING_JOIN_KEY = 'beckllen-pending-join-v1';
 
 export const SyncModal: React.FC<SyncModalProps> = ({ onClose }) => {
-  const { snapshot, syncStatus, importWorkspaceBackup, setSyncStatusPartial } = useWorkspace();
+  const { snapshot, syncStatus, importWorkspaceBackup } = useWorkspace();
 
-  const existingCfg = getCloudSyncConfig();
-  const [supabaseUrl, setSupabaseUrl] = useState(existingCfg?.supabaseUrl ?? '');
-  const [supabaseAnonKey, setSupabaseAnonKey] = useState(existingCfg?.supabaseAnonKey ?? '');
-  const [roomId, setRoomId] = useState(existingCfg?.roomId ?? 'beckllen-main');
-  const [showSql, setShowSql] = useState(false);
+  const crewNames = snapshot?.crew.map((c) => c.name) ?? [
+    'Jeremy',
+    'Nichole',
+    'Evan',
+    'Garret',
+    'ZaKei',
+    'Joey',
+    'Aimee',
+  ];
+
+  const [authMode, setAuthMode] = useState<'signin' | 'signup' | 'magic'>('signin');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [crewName, setCrewName] = useState(crewNames[0] || 'Jeremy');
+  const [inviteCode, setInviteCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
-  const [copiedLink, setCopiedLink] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const [members, setMembers] = useState<StudioMemberRecord[]>([]);
+  const [newInviteCode, setNewInviteCode] = useState('');
+
+  useEffect(() => {
+    if (syncStatus.mode === 'remote') {
+      void fetchStudioMembers().then(setMembers);
+    }
+  }, [syncStatus.mode, syncStatus.crewName]);
 
   if (!snapshot) return null;
+
+  async function handleSignIn(e: React.FormEvent) {
+    e.preventDefault();
+    setErrorMsg(null);
+    setMessage(null);
+    setBusy(true);
+    try {
+      const supabase = getSupabaseClient();
+      const { error } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password,
+      });
+      if (error) {
+        setErrorMsg(error.message);
+        return;
+      }
+      await localSyncAdapter.syncSessionAndPull();
+      setMessage('Signed in! Syncing Beckllen Creative workspace across browsers.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleSignUp(e: React.FormEvent) {
+    e.preventDefault();
+    setErrorMsg(null);
+    setMessage(null);
+    if (!inviteCode.trim()) {
+      setErrorMsg('Enter the Studio Invite Code so only Beckllen crew can access studio files.');
+      return;
+    }
+    setBusy(true);
+    try {
+      const supabase = getSupabaseClient();
+      const redirectTo = `${window.location.origin}${window.location.pathname}`;
+      sessionStorage.setItem(
+        PENDING_JOIN_KEY,
+        JSON.stringify({ crewName: crewName.trim() || 'Crew', inviteCode: inviteCode.trim() })
+      );
+
+      const { data, error } = await supabase.auth.signUp({
+        email: email.trim(),
+        password,
+        options: { emailRedirectTo: redirectTo },
+      });
+      if (error) {
+        setErrorMsg(error.message);
+        return;
+      }
+
+      if (data.session) {
+        try {
+          await joinBeckllenWorkspace(crewName.trim() || 'Crew', inviteCode.trim());
+          sessionStorage.removeItem(PENDING_JOIN_KEY);
+          await localSyncAdapter.syncSessionAndPull();
+          setMessage(`Welcome ${crewName}! Account created and live cloud sync is active.`);
+        } catch (joinErr) {
+          setErrorMsg(
+            joinErr instanceof Error ? joinErr.message : 'Account created, but invite code failed.'
+          );
+        }
+      } else {
+        setMessage(
+          'Account created! Check your inbox for the confirmation email, then click the link to finish joining the studio.'
+        );
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleMagicLink(e: React.FormEvent) {
+    e.preventDefault();
+    setErrorMsg(null);
+    setMessage(null);
+    setBusy(true);
+    try {
+      const supabase = getSupabaseClient();
+      const redirectTo = `${window.location.origin}${window.location.pathname}`;
+      const { error } = await supabase.auth.signInWithOtp({
+        email: email.trim(),
+        options: { emailRedirectTo: redirectTo },
+      });
+      if (error) {
+        setErrorMsg(error.message);
+        return;
+      }
+      setMessage(`Sent 1-click sign-in link to ${email.trim()}. Check your email on this browser.`);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleJoinWorkspace(e: React.FormEvent) {
+    e.preventDefault();
+    setErrorMsg(null);
+    setMessage(null);
+    setBusy(true);
+    try {
+      await joinBeckllenWorkspace(crewName.trim() || 'Crew', inviteCode.trim());
+      sessionStorage.removeItem(PENDING_JOIN_KEY);
+      await localSyncAdapter.syncSessionAndPull();
+      setMessage('Joined Beckllen Creative Studio! Cloud sync is now active.');
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Could not verify studio invite code.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleSignOut() {
+    setBusy(true);
+    const supabase = getSupabaseClient();
+    await supabase.auth.signOut();
+    await localSyncAdapter.syncSessionAndPull();
+    setBusy(false);
+    setMessage('Signed out. Local edits remain cached in this browser.');
+  }
+
+  async function handlePullLatest() {
+    setBusy(true);
+    setErrorMsg(null);
+    const res = await localSyncAdapter.pullFromCloud();
+    setBusy(false);
+    if (res.ok && res.snapshot) {
+      setMessage('Pulled latest shared studio data from Supabase.');
+    } else if (res.ok) {
+      setMessage('Cloud workspace is empty—click "Push Local to Cloud" to upload this workspace.');
+    } else {
+      setErrorMsg(res.error ?? 'Pull failed.');
+    }
+  }
+
+  async function handlePushLocal() {
+    if (!snapshot) return;
+    setBusy(true);
+    setErrorMsg(null);
+    const res = await localSyncAdapter.pushToCloud({
+      ...snapshot,
+      isSeedDefault: false,
+      updatedAt: new Date().toISOString(),
+    });
+    setBusy(false);
+    if (res.ok) {
+      setMessage('Pushed this browser’s workspace to Supabase. All signed-in browsers will update automatically.');
+    } else {
+      setErrorMsg(res.error ?? 'Push failed.');
+    }
+  }
+
+  async function handleUpdateInviteCode(e: React.FormEvent) {
+    e.preventDefault();
+    if (!newInviteCode.trim()) return;
+    setBusy(true);
+    setErrorMsg(null);
+    try {
+      await updateStudioInviteCode(newInviteCode.trim());
+      setNewInviteCode('');
+      setMessage('Updated Studio Invite Code for future crew sign-ups.');
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Could not update invite code.');
+    } finally {
+      setBusy(false);
+    }
+  }
 
   function handleExportBackup() {
     if (!snapshot) return;
@@ -42,12 +233,11 @@ export const SyncModal: React.FC<SyncModalProps> = ({ onClose }) => {
     const blob = new Blob([json], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    const dateStamp = new Date().toISOString().slice(0, 10);
     a.href = url;
-    a.download = `beckllen-studio-backup-${dateStamp}.json`;
+    a.download = `beckllen-studio-backup-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    setMessage('Downloaded studio backup JSON. Import this file in any other browser to transfer everything.');
+    setMessage('Downloaded studio backup JSON.');
   }
 
   async function handleImportBackup(e: React.ChangeEvent<HTMLInputElement>) {
@@ -59,186 +249,317 @@ export const SyncModal: React.FC<SyncModalProps> = ({ onClose }) => {
       importWorkspaceBackup(text);
       setMessage(`Restored workspace from "${file.name}".`);
     } catch (err) {
-      setMessage(err instanceof Error ? err.message : 'Could not import backup JSON.');
+      setErrorMsg(err instanceof Error ? err.message : 'Could not import backup JSON.');
     }
-  }
-
-  async function handleConnectAndPush(e: React.FormEvent) {
-    e.preventDefault();
-    if (!snapshot) return;
-    if (!supabaseUrl.trim() || !supabaseAnonKey.trim()) {
-      setMessage('Enter your Supabase Project URL and Anon Key first.');
-      return;
-    }
-    const cfg: CloudSyncConfig = {
-      enabled: true,
-      supabaseUrl: supabaseUrl.trim().replace(/\/+$/, ''),
-      supabaseAnonKey: supabaseAnonKey.trim(),
-      roomId: roomId.trim() || 'beckllen-main',
-    };
-    saveCloudSyncConfig(cfg);
-    setBusy(true);
-    setMessage(null);
-    const res = await localSyncAdapter.pushToCloud(snapshot);
-    setBusy(false);
-    if (res.ok) {
-      setSyncStatusPartial({ mode: 'remote', connected: true, cloudError: null });
-      setMessage('Connected & pushed to Cloud! Open the Team Sync Link in any browser to share live edits.');
-    } else {
-      setSyncStatusPartial({ mode: 'remote', connected: false, cloudError: res.error ?? 'Connection failed' });
-      setMessage(`Could not connect: ${res.error}. Check your URL, Anon Key, and table setup.`);
-    }
-  }
-
-  async function handlePullNow() {
-    setBusy(true);
-    setMessage(null);
-    const res = await localSyncAdapter.pullFromCloud();
-    setBusy(false);
-    if (res.ok && res.snapshot) {
-      setMessage('Pulled latest studio workspace from Cloud.');
-    } else if (res.ok) {
-      setMessage('No saved workspace found in that Room ID yet. Click "Save & Push" first.');
-    } else {
-      setMessage(`Pull failed: ${res.error}`);
-    }
-  }
-
-  function handleCopyTeamLink() {
-    if (!supabaseUrl.trim() || !supabaseAnonKey.trim()) {
-      setMessage('Save your Supabase URL and Anon Key first to generate a Team Sync Link.');
-      return;
-    }
-    const url = buildCloudInviteUrl({
-      enabled: true,
-      supabaseUrl,
-      supabaseAnonKey,
-      roomId: roomId || 'beckllen-main',
-    });
-    void navigator.clipboard?.writeText(url);
-    setCopiedLink(true);
-    setTimeout(() => setCopiedLink(false), 2500);
-    setMessage('Copied Team Sync Link! Open that link in Chrome, Safari, or on a teammate’s computer to connect automatically.');
-  }
-
-  function handleDisconnect() {
-    clearCloudSyncConfig();
-    setSyncStatusPartial({ mode: 'local', connected: true, cloudError: null });
-    setMessage('Switched back to Local-Only browser storage.');
   }
 
   return (
-    <div className="sprint-modal-backdrop" role="dialog" aria-modal="true" aria-label="Save and Sync Across Browsers" onClick={onClose}>
+    <div
+      className="sprint-modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Crew Sign In and Cloud Sync"
+      onClick={onClose}
+    >
       <div className="sprint-modal-card sync-modal-wide" onClick={(e) => e.stopPropagation()}>
         <div className="panel-header-row">
           <div>
-            <span className="mono-badge">SAVE &amp; CROSS-BROWSER SYNC</span>
-            <h3 style={{ marginTop: 6 }}>Keep Progress Across Browsers &amp; Crew</h3>
+            <span className="mono-badge">BECKLLEN CLOUD &amp; CREW ACCESS</span>
+            <h3 style={{ marginTop: 6 }}>
+              {syncStatus.mode === 'remote'
+                ? `Cloud Synced • ${syncStatus.crewName || syncStatus.userEmail}`
+                : syncStatus.needsWorkspaceJoin
+                ? 'Verify Studio Invite Code'
+                : 'Crew Sign-In & Cross-Browser Sync'}
+            </h3>
           </div>
-          <button type="button" className="icon-btn" aria-label="Close sync settings" onClick={onClose}>
+          <button type="button" className="icon-btn" aria-label="Close" onClick={onClose}>
             <X size={16} />
           </button>
         </div>
-
-        <p className="muted-sub" style={{ marginTop: 8 }}>
-          Right now edits save automatically inside <strong>this browser only</strong>. To see the exact same boards, time sprints, tasks, scripts, and budget in another browser or on another crew member&apos;s computer, download a backup file or connect Team Cloud Sync below.
-        </p>
 
         {message && (
           <div className="banner-info" style={{ marginTop: 12 }}>
             {message}
           </div>
         )}
+        {(errorMsg || syncStatus.cloudError) && (
+          <div className="sync-error-banner" style={{ marginTop: 12 }}>
+            {errorMsg || syncStatus.cloudError}
+          </div>
+        )}
 
-        {/* Option 1: Instant File Backup / Transfer */}
+        {/* STATE 1: Not signed in */}
+        {!syncStatus.userEmail && (
+          <div className="sync-section-box">
+            <p className="muted-sub" style={{ marginBottom: 12 }}>
+              Sign in with your crew account so every edit to boards, sprints, to-dos, scripts, storyboards, and budgets saves to Supabase and syncs live across Chrome, Safari, Edge, and teammates&apos; devices.
+            </p>
+
+            <div className="revision-strip" style={{ marginTop: 0 }}>
+              <button
+                type="button"
+                className={`revision-pill ${authMode === 'signin' ? 'active' : ''}`}
+                onClick={() => {
+                  setAuthMode('signin');
+                  setErrorMsg(null);
+                }}
+              >
+                <LogIn size={13} /> Sign In
+              </button>
+              <button
+                type="button"
+                className={`revision-pill ${authMode === 'signup' ? 'active' : ''}`}
+                onClick={() => {
+                  setAuthMode('signup');
+                  setErrorMsg(null);
+                }}
+              >
+                <UserPlus size={13} /> Create Crew Account
+              </button>
+              <button
+                type="button"
+                className={`revision-pill ${authMode === 'magic' ? 'active' : ''}`}
+                onClick={() => {
+                  setAuthMode('magic');
+                  setErrorMsg(null);
+                }}
+              >
+                <Mail size={13} /> Email Magic Link
+              </button>
+            </div>
+
+            {authMode === 'signin' && (
+              <form onSubmit={handleSignIn} className="sync-auth-form">
+                <label className="block-label">
+                  <span>Email</span>
+                  <input
+                    className="input-sm"
+                    type="email"
+                    required
+                    placeholder="you@beckllencreative.com"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                  />
+                </label>
+                <label className="block-label">
+                  <span>Password</span>
+                  <input
+                    className="input-sm"
+                    type="password"
+                    required
+                    placeholder="Your password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                  />
+                </label>
+                <button type="submit" className="btn-accent" disabled={busy}>
+                  <LogIn size={14} /> {busy ? 'Signing in...' : 'Sign In & Sync'}
+                </button>
+              </form>
+            )}
+
+            {authMode === 'signup' && (
+              <form onSubmit={handleSignUp} className="sync-auth-form">
+                <div className="sync-form-grid">
+                  <label className="block-label">
+                    <span>Crew Name</span>
+                    <select
+                      className="select-sm"
+                      value={crewName}
+                      onChange={(e) => setCrewName(e.target.value)}
+                    >
+                      {crewNames.map((n) => (
+                        <option key={n} value={n}>
+                          {n}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="block-label">
+                    <span>Studio Invite Code</span>
+                    <input
+                      className="input-sm"
+                      required
+                      placeholder="Ask Jeremy for invite code"
+                      value={inviteCode}
+                      onChange={(e) => setInviteCode(e.target.value)}
+                    />
+                  </label>
+                </div>
+                <label className="block-label">
+                  <span>Email</span>
+                  <input
+                    className="input-sm"
+                    type="email"
+                    required
+                    placeholder="you@beckllencreative.com"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                  />
+                </label>
+                <label className="block-label">
+                  <span>Create Password (min 6 chars)</span>
+                  <input
+                    className="input-sm"
+                    type="password"
+                    required
+                    minLength={6}
+                    placeholder="Create a password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                  />
+                </label>
+                <button type="submit" className="btn-accent" disabled={busy}>
+                  <UserPlus size={14} /> {busy ? 'Creating...' : 'Create Account & Join Studio'}
+                </button>
+              </form>
+            )}
+
+            {authMode === 'magic' && (
+              <form onSubmit={handleMagicLink} className="sync-auth-form">
+                <label className="block-label">
+                  <span>Email</span>
+                  <input
+                    className="input-sm"
+                    type="email"
+                    required
+                    placeholder="you@beckllencreative.com"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                  />
+                </label>
+                <button type="submit" className="btn-accent" disabled={busy}>
+                  <Mail size={14} /> {busy ? 'Sending...' : 'Send 1-Click Magic Link'}
+                </button>
+              </form>
+            )}
+          </div>
+        )}
+
+        {/* STATE 2: Signed in, waiting to verify Studio Invite Code */}
+        {syncStatus.userEmail && syncStatus.needsWorkspaceJoin && (
+          <form className="sync-section-box sync-auth-form" onSubmit={handleJoinWorkspace}>
+            <div className="panel-header-row">
+              <div>
+                <strong>Signed in as {syncStatus.userEmail}</strong>
+                <p className="muted-sub">Pick your crew name and enter the Studio Invite Code once to unlock shared sync.</p>
+              </div>
+              <button type="button" className="btn-ghost-sm" onClick={handleSignOut}>
+                <LogOut size={14} /> Sign Out
+              </button>
+            </div>
+            <div className="sync-form-grid">
+              <label className="block-label">
+                <span>Crew Member</span>
+                <select
+                  className="select-sm"
+                  value={crewName}
+                  onChange={(e) => setCrewName(e.target.value)}
+                >
+                  {crewNames.map((n) => (
+                    <option key={n} value={n}>
+                      {n}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="block-label">
+                <span>Studio Invite Code</span>
+                <input
+                  className="input-sm"
+                  required
+                  placeholder="Enter studio invite code"
+                  value={inviteCode}
+                  onChange={(e) => setInviteCode(e.target.value)}
+                />
+              </label>
+            </div>
+            <button type="submit" className="btn-accent" disabled={busy}>
+              <KeyRound size={14} /> {busy ? 'Joining...' : 'Join Beckllen Studio'}
+            </button>
+          </form>
+        )}
+
+        {/* STATE 3: Signed in & Cloud Synced */}
+        {syncStatus.userEmail && syncStatus.mode === 'remote' && (
+          <div className="sync-section-box">
+            <div className="panel-header-row">
+              <div className="inline-controls">
+                <ShieldCheck size={18} style={{ color: 'var(--teal)' }} />
+                <div>
+                  <strong>
+                    {syncStatus.crewName} ({syncStatus.userEmail})
+                  </strong>
+                  <div className="mono-dim">
+                    Live Realtime Sync active • Role: {syncStatus.memberRole?.toUpperCase() || 'MEMBER'}
+                  </div>
+                </div>
+              </div>
+              <button type="button" className="btn-ghost-sm" onClick={handleSignOut} disabled={busy}>
+                <LogOut size={14} /> Sign Out
+              </button>
+            </div>
+
+            <div className="inline-controls" style={{ marginTop: 12, flexWrap: 'wrap' }}>
+              <button type="button" className="btn-accent" onClick={handlePullLatest} disabled={busy}>
+                <RefreshCw size={14} /> Pull Latest from Cloud
+              </button>
+              <button type="button" className="btn-ghost-sm" onClick={handlePushLocal} disabled={busy}>
+                <Cloud size={14} /> Push Local to Cloud
+              </button>
+            </div>
+
+            {members.length > 0 && (
+              <div style={{ marginTop: 14 }}>
+                <span className="mono-dim" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                  <Users size={13} /> Connected Crew Accounts ({members.length})
+                </span>
+                <div className="sprint-crew-pills" style={{ marginTop: 8 }}>
+                  {members.map((m) => (
+                    <span key={m.id} className="sprint-crew-pill">
+                      <strong>{m.crew_name}</strong>
+                      <span className="sprint-crew-hours">{m.role}</span>
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {syncStatus.memberRole === 'admin' && (
+              <form className="inline-controls" style={{ marginTop: 14 }} onSubmit={handleUpdateInviteCode}>
+                <input
+                  className="input-sm"
+                  placeholder="New studio invite code (min 4 chars)"
+                  value={newInviteCode}
+                  onChange={(e) => setNewInviteCode(e.target.value)}
+                />
+                <button type="submit" className="btn-ghost-sm" disabled={busy}>
+                  <KeyRound size={13} /> Update Invite Code
+                </button>
+              </form>
+            )}
+          </div>
+        )}
+
+        {/* JSON Archive Backup (Always available) */}
         <div className="sync-section-box">
           <div className="panel-header-row">
             <div>
-              <strong>1. Instant Transfer Backup (.json)</strong>
-              <p className="muted-sub">Works immediately with zero accounts — export here and import in any other browser.</p>
+              <strong>Backup / Offline Export (.json)</strong>
+              <p className="muted-sub">Download a full snapshot file or restore one anytime.</p>
             </div>
             <div className="inline-controls">
-              <button type="button" className="btn-accent" onClick={handleExportBackup}>
-                <Download size={14} /> Download Backup
+              <button type="button" className="btn-ghost-sm" onClick={handleExportBackup}>
+                <Download size={14} /> Download
               </button>
               <label className="btn-ghost-sm" style={{ cursor: 'pointer' }}>
-                <Upload size={14} /> Import Backup
+                <Upload size={14} /> Import
                 <input type="file" accept="application/json,.json" hidden onChange={handleImportBackup} />
               </label>
             </div>
           </div>
         </div>
-
-        {/* Option 2: Automatic Team Cloud Sync (Supabase REST) */}
-        <form className="sync-section-box" onSubmit={handleConnectAndPush}>
-          <div className="panel-header-row">
-            <div>
-              <strong>2. Automatic Cloud Sync (All Browsers &amp; 7 Crew Members)</strong>
-              <p className="muted-sub">Connect a free Supabase project once, then share one Team Sync Link so every browser auto-syncs.</p>
-            </div>
-            <span className="sync-pill">
-              <span className="sync-dot" style={{ background: syncStatus.mode === 'remote' ? 'var(--teal)' : 'var(--accent)' }} />
-              {syncStatus.mode === 'remote' ? 'Cloud Connected' : 'Local Only'}
-            </span>
-          </div>
-
-          <div className="sync-form-grid">
-            <label className="block-label">
-              <span>Supabase Project URL</span>
-              <input
-                className="input-sm"
-                placeholder="https://yourproject.supabase.co"
-                value={supabaseUrl}
-                onChange={(e) => setSupabaseUrl(e.target.value)}
-              />
-            </label>
-            <label className="block-label">
-              <span>Studio Room ID</span>
-              <input
-                className="input-sm"
-                placeholder="beckllen-main"
-                value={roomId}
-                onChange={(e) => setRoomId(e.target.value)}
-              />
-            </label>
-          </div>
-
-          <label className="block-label" style={{ marginTop: 10 }}>
-            <span>Supabase Anon Key</span>
-            <input
-              className="input-sm"
-              type="password"
-              placeholder="eyJhbGciOi..."
-              value={supabaseAnonKey}
-              onChange={(e) => setSupabaseAnonKey(e.target.value)}
-            />
-          </label>
-
-          <div className="inline-controls" style={{ marginTop: 12, flexWrap: 'wrap' }}>
-            <button type="submit" className="btn-accent" disabled={busy}>
-              <Cloud size={14} /> {busy ? 'Syncing...' : 'Save & Push to Cloud'}
-            </button>
-            <button type="button" className="btn-ghost-sm" disabled={busy} onClick={handlePullNow}>
-              <RefreshCw size={14} /> Pull Latest
-            </button>
-            <button type="button" className="btn-ghost-sm" onClick={handleCopyTeamLink}>
-              {copiedLink ? <Check size={14} /> : <Copy size={14} />}
-              {copiedLink ? 'Copied Link!' : 'Copy Team Sync Link'}
-            </button>
-            {syncStatus.mode === 'remote' && (
-              <button type="button" className="btn-ghost-sm" onClick={handleDisconnect}>
-                <Unlink size={14} /> Disconnect
-              </button>
-            )}
-            <button type="button" className="btn-ghost-sm" onClick={() => setShowSql((v) => !v)}>
-              {showSql ? 'Hide Setup SQL' : 'Show 1-Minute Setup SQL'}
-            </button>
-          </div>
-
-          {showSql && (
-            <pre className="sync-sql-box">{SUPABASE_SQL}</pre>
-          )}
-        </form>
       </div>
     </div>
   );

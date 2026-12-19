@@ -2600,3 +2600,33 @@ textarea:focus {
   overflow-x: auto;
   white-space: pre-wrap;
 }
+
+.sync-auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sync-error-banner {
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: rgba(239, 68, 68, 0.16);
+  border: 1px solid rgba(239, 68, 68, 0.45);
+  color: #fecaca;
+  font-size: 0.84rem;
+}
+
+.sync-nag-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: rgba(255, 107, 53, 0.12);
+  border: 1px solid rgba(255, 107, 53, 0.35);
+  font-size: 0.84rem;
+  color: var(--ink);
+}

@@ -22,6 +22,8 @@ import { SyncModal } from './components/SyncModal';
 import { TimeSprintModule } from './components/TimeSprintModule';
 import { TodoModule } from './components/TodoModule';
 import { useWorkspace, WorkspaceProvider } from './context/WorkspaceContext';
+import { joinBeckllenWorkspace } from './services/supabaseClient';
+import { localSyncAdapter } from './services/syncAdapter';
 import { FilmMedium } from './types/domain';
 
 type TabKey = 'home' | 'schedule' | 'todos' | 'screenplay' | 'breakdown' | 'storyboard' | 'budget' | 'sprints';
@@ -66,6 +68,30 @@ const WorkspaceShell: React.FC = () => {
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
+
+  useEffect(() => {
+    if (!syncStatus.needsWorkspaceJoin) return;
+    const raw = sessionStorage.getItem('beckllen-pending-join-v1');
+    if (raw) {
+      try {
+        const pending = JSON.parse(raw) as { crewName?: string; inviteCode?: string };
+        if (pending.inviteCode) {
+          void joinBeckllenWorkspace(pending.crewName || 'Crew', pending.inviteCode)
+            .then(() => {
+              sessionStorage.removeItem('beckllen-pending-join-v1');
+              return localSyncAdapter.syncSessionAndPull();
+            })
+            .catch(() => {
+              setShowSyncModal(true);
+            });
+          return;
+        }
+      } catch {
+        // fallback to modal
+      }
+    }
+    setShowSyncModal(true);
+  }, [syncStatus.needsWorkspaceJoin]);
 
   function navigateTab(tab: TabKey) {
     setActiveTab(tab);
@@ -233,7 +259,7 @@ const WorkspaceShell: React.FC = () => {
               type="button"
               className="sync-pill sync-pill-btn"
               onClick={() => setShowSyncModal(true)}
-              title="Click to backup, transfer across browsers, or connect Team Cloud Sync"
+              title="Crew Sign-In & Supabase Cloud Sync"
             >
               <span
                 className="sync-dot"
@@ -243,19 +269,35 @@ const WorkspaceShell: React.FC = () => {
                       ? syncStatus.connected
                         ? 'var(--teal)'
                         : '#f59e0b'
-                      : 'var(--teal)',
+                      : syncStatus.needsWorkspaceJoin
+                      ? '#f59e0b'
+                      : 'var(--accent)',
                 }}
               />
               {syncStatus.mode === 'remote'
                 ? syncStatus.connected
-                  ? 'Cloud Synced'
+                  ? `Cloud Synced • ${syncStatus.crewName || syncStatus.userEmail}`
                   : 'Cloud Sync Error'
-                : 'Local Only • Save / Sync'}
+                : syncStatus.needsWorkspaceJoin
+                ? 'Finish Studio Join'
+                : 'Crew Sign In / Sync'}
             </button>
           </div>
         </header>
 
         <main className="studio-content">
+          {activeTab !== 'home' && syncStatus.mode === 'local' && (
+            <div className="sync-nag-bar">
+              <span>
+                {syncStatus.needsWorkspaceJoin
+                  ? `Signed in as ${syncStatus.userEmail} — enter the Studio Invite Code to unlock Cloud Sync.`
+                  : 'Saving locally in this browser only — sign in with your crew account to save & sync across all browsers.'}
+              </span>
+              <button type="button" className="btn-accent" onClick={() => setShowSyncModal(true)}>
+                {syncStatus.needsWorkspaceJoin ? 'Enter Invite Code' : 'Crew Sign In'}
+              </button>
+            </div>
+          )}
           {activeTab === 'home' && <StudioHomeView onOpenTool={(t) => navigateTab(t)} />}
           {activeTab === 'schedule' && <ScheduleModule />}
           {activeTab === 'todos' && <TodoModule />}

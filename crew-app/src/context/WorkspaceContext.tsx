@@ -58,19 +58,21 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   useEffect(() => {
     let mounted = true;
-    syncAdapter.load(createSeedWorkspace).then((loaded) => {
-      if (!mounted) return;
-      snapshotRef.current = loaded;
-      setSnapshot(loaded);
-      setSyncStatus((s) => ({ ...s, lastSyncedAt: loaded.updatedAt }));
+    const unsubStatus = localSyncAdapter.onStatusChange((partial) => {
+      if (mounted) {
+        setSyncStatus((s) => ({ ...s, ...partial }));
+      }
     });
     const unsubscribe = syncAdapter.subscribe((incoming) => {
       snapshotRef.current = incoming;
       setSnapshot(incoming);
       setSyncStatus((s) => ({ ...s, lastSyncedAt: incoming.updatedAt }));
     });
-    const unsubStatus = localSyncAdapter.onStatusChange((partial) => {
-      setSyncStatus((s) => ({ ...s, ...partial }));
+    syncAdapter.load(createSeedWorkspace).then((loaded) => {
+      if (!mounted) return;
+      snapshotRef.current = loaded;
+      setSnapshot(loaded);
+      setSyncStatus((s) => ({ ...s, lastSyncedAt: loaded.updatedAt }));
     });
     return () => {
       mounted = false;

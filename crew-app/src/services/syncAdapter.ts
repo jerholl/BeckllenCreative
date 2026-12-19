@@ -1,15 +1,14 @@
+import { RealtimeChannel } from '@supabase/supabase-js';
 import { CrewMember, WorkspaceSnapshot } from '../types/domain';
 import { newUuid, nowIso } from '../utils/id';
+import {
+  fetchMyMembership,
+  getSupabaseClient,
+  STUDIO_WORKSPACE_ID,
+} from './supabaseClient';
 
 export type SyncListener = (snapshot: WorkspaceSnapshot) => void;
 export type StatusListener = (status: Partial<SyncStatus>) => void;
-
-export interface CloudSyncConfig {
-  enabled: boolean;
-  supabaseUrl: string;
-  supabaseAnonKey: string;
-  roomId: string;
-}
 
 export interface SyncStatus {
   mode: 'local' | 'remote';
@@ -17,13 +16,12 @@ export interface SyncStatus {
   lastSyncedAt: string | null;
   pendingWrites: number;
   cloudError?: string | null;
+  userEmail?: string | null;
+  crewName?: string | null;
+  memberRole?: 'admin' | 'member' | null;
+  needsWorkspaceJoin?: boolean;
 }
 
-/**
- * SyncAdapter decouples UI state from persistence and real-time transport.
- * Works offline via LocalStorage + BroadcastChannel and optionally syncs
- * across browsers & devices using a free Supabase REST table.
- */
 export interface SyncAdapter {
   readonly mode: 'local' | 'remote';
   load(createSeed: () => WorkspaceSnapshot): Promise<WorkspaceSnapshot>;
@@ -34,137 +32,6 @@ export interface SyncAdapter {
 
 const STORAGE_KEY = 'beckllen-crew-workspace-v5';
 const CHANNEL_NAME = 'beckllen-crew-sync-v5';
-const CLOUD_CONFIG_KEY = 'beckllen-cloud-sync-v1';
-
-export function getCloudSyncConfig(): CloudSyncConfig | null {
-  try {
-    const raw = localStorage.getItem(CLOUD_CONFIG_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as CloudSyncConfig;
-    if (parsed && parsed.supabaseUrl && parsed.supabaseAnonKey && parsed.roomId) {
-      return parsed;
-    }
-  } catch {
-    // ignore malformed cloud config
-  }
-  return null;
-}
-
-export function saveCloudSyncConfig(config: CloudSyncConfig): void {
-  localStorage.setItem(
-    CLOUD_CONFIG_KEY,
-    JSON.stringify({
-      ...config,
-      supabaseUrl: config.supabaseUrl.trim().replace(/\/+$/, ''),
-      supabaseAnonKey: config.supabaseAnonKey.trim(),
-      roomId: config.roomId.trim() || 'beckllen-main',
-    })
-  );
-}
-
-export function clearCloudSyncConfig(): void {
-  localStorage.removeItem(CLOUD_CONFIG_KEY);
-}
-
-export function buildCloudInviteUrl(config: CloudSyncConfig): string {
-  const payload = btoa(
-    unescape(
-      encodeURIComponent(
-        JSON.stringify({
-          u: config.supabaseUrl.trim().replace(/\/+$/, ''),
-          k: config.supabaseAnonKey.trim(),
-          r: config.roomId.trim() || 'beckllen-main',
-        })
-      )
-    )
-  );
-  const url = new URL(window.location.href);
-  url.searchParams.set('cloudSync', payload);
-  return url.toString();
-}
-
-function consumeInviteFromUrl(): CloudSyncConfig | null {
-  try {
-    const url = new URL(window.location.href);
-    const param = url.searchParams.get('cloudSync');
-    if (!param) return null;
-    const decoded = JSON.parse(decodeURIComponent(escape(atob(param)))) as {
-      u?: string;
-      k?: string;
-      r?: string;
-    };
-    if (!decoded.u || !decoded.k) return null;
-    const cfg: CloudSyncConfig = {
-      enabled: true,
-      supabaseUrl: decoded.u.replace(/\/+$/, ''),
-      supabaseAnonKey: decoded.k,
-      roomId: decoded.r || 'beckllen-main',
-    };
-    saveCloudSyncConfig(cfg);
-    url.searchParams.delete('cloudSync');
-    window.history.replaceState({}, '', url.toString());
-    return cfg;
-  } catch {
-    return null;
-  }
-}
-
-async function fetchRemoteRow(
-  cfg: CloudSyncConfig
-): Promise<{ ok: boolean; snapshot?: WorkspaceSnapshot; error?: string }> {
-  try {
-    const endpoint = `${cfg.supabaseUrl}/rest/v1/studio_workspaces?id=eq.${encodeURIComponent(
-      cfg.roomId
-    )}&select=data,updated_at`;
-    const res = await fetch(endpoint, {
-      headers: {
-        apikey: cfg.supabaseAnonKey,
-        Authorization: `Bearer ${cfg.supabaseAnonKey}`,
-      },
-    });
-    if (!res.ok) {
-      const text = await res.text();
-      return { ok: false, error: `HTTP ${res.status}: ${text.slice(0, 140)}` };
-    }
-    const rows = (await res.json()) as Array<{ data?: WorkspaceSnapshot }>;
-    if (!Array.isArray(rows) || rows.length === 0 || !rows[0].data) {
-      return { ok: true, snapshot: undefined };
-    }
-    return { ok: true, snapshot: migrateSnapshot(rows[0].data) };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Network error' };
-  }
-}
-
-async function upsertRemoteRow(
-  cfg: CloudSyncConfig,
-  snapshot: WorkspaceSnapshot
-): Promise<{ ok: boolean; error?: string }> {
-  try {
-    const endpoint = `${cfg.supabaseUrl}/rest/v1/studio_workspaces`;
-    const res = await fetch(endpoint, {
-      method: 'POST',
-      headers: {
-        apikey: cfg.supabaseAnonKey,
-        Authorization: `Bearer ${cfg.supabaseAnonKey}`,
-        'Content-Type': 'application/json',
-        Prefer: 'resolution=merge-duplicates',
-      },
-      body: JSON.stringify({
-        id: cfg.roomId,
-        data: snapshot,
-        updated_at: snapshot.updatedAt || nowIso(),
-      }),
-    });
-    if (!res.ok) {
-      const text = await res.text();
-      return { ok: false, error: `HTTP ${res.status}: ${text.slice(0, 140)}` };
-    }
-    return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Network error' };
-  }
-}
 
 const REQUIRED_CREW: Array<Omit<CrewMember, 'id' | 'updatedAt'> & { legacyNames?: string[] }> = [
   { name: 'Jeremy', role: 'Director / Lead', department: 'Direction', color: '#ff6b35', initials: 'JE', legacyNames: ['Jeremy H.'] },
@@ -176,7 +43,7 @@ const REQUIRED_CREW: Array<Omit<CrewMember, 'id' | 'updatedAt'> & { legacyNames?
   { name: 'Aimee', role: 'Post & Sound', department: 'Post & Sound', color: '#34d399', initials: 'AI' },
 ];
 
-function migrateSnapshot(parsed: WorkspaceSnapshot): WorkspaceSnapshot {
+export function migrateSnapshot(parsed: WorkspaceSnapshot): WorkspaceSnapshot {
   const ts = nowIso();
   const existing = Array.isArray(parsed.crew) ? [...parsed.crew] : [];
   const nextCrew: CrewMember[] = [];
@@ -233,18 +100,27 @@ function migrateSnapshot(parsed: WorkspaceSnapshot): WorkspaceSnapshot {
   };
 }
 
-export class LocalSyncAdapter implements SyncAdapter {
+function isValidWorkspaceData(data: unknown): data is WorkspaceSnapshot {
+  if (!data || typeof data !== 'object') return false;
+  const candidate = data as Partial<WorkspaceSnapshot>;
+  return Array.isArray(candidate.projects) && candidate.projects.length > 0;
+}
+
+export class StudioSyncAdapter implements SyncAdapter {
   private channel: BroadcastChannel | null = null;
+  private realtimeChannel: RealtimeChannel | null = null;
   private listeners = new Set<SyncListener>();
   private statusListeners = new Set<StatusListener>();
   private pushTimer: number | null = null;
+  private isCloudActive = false;
+  private lastPushedUpdatedAt: string | null = null;
   private instanceId =
     typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
       ? crypto.randomUUID()
       : String(Math.random());
 
   get mode(): 'local' | 'remote' {
-    return getCloudSyncConfig()?.enabled ? 'remote' : 'local';
+    return this.isCloudActive ? 'remote' : 'local';
   }
 
   constructor() {
@@ -266,43 +142,169 @@ export class LocalSyncAdapter implements SyncAdapter {
     this.statusListeners.forEach((fn) => fn(status));
   }
 
-  async load(createSeed: () => WorkspaceSnapshot): Promise<WorkspaceSnapshot> {
-    const invitedCfg = consumeInviteFromUrl();
-    let localSnap: WorkspaceSnapshot | null = null;
+  private readLocalSnapshot(): WorkspaceSnapshot | null {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as WorkspaceSnapshot;
-        if (parsed && Array.isArray(parsed.projects) && parsed.projects.length > 0) {
-          localSnap = migrateSnapshot(parsed);
-        }
+      if (!raw) return null;
+      const parsed = JSON.parse(raw) as WorkspaceSnapshot;
+      if (isValidWorkspaceData(parsed)) {
+        return migrateSnapshot(parsed);
       }
     } catch (err) {
-      console.warn('Workspace local read failed, falling back to seed:', err);
+      console.warn('Workspace local read failed:', err);
+    }
+    return null;
+  }
+
+  async syncSessionAndPull(createSeed?: () => WorkspaceSnapshot): Promise<WorkspaceSnapshot | null> {
+    const supabase = getSupabaseClient();
+    const { data: sessionData } = await supabase.auth.getSession();
+    const user = sessionData.session?.user ?? null;
+
+    if (!user) {
+      this.isCloudActive = false;
+      this.stopRealtime();
+      this.emitStatus({
+        mode: 'local',
+        connected: true,
+        userEmail: null,
+        crewName: null,
+        memberRole: null,
+        needsWorkspaceJoin: false,
+        cloudError: null,
+      });
+      return null;
     }
 
-    const cfg = getCloudSyncConfig();
-    if (cfg?.enabled) {
-      const remote = await fetchRemoteRow(cfg);
-      if (remote.ok && remote.snapshot) {
-        const remoteTime = new Date(remote.snapshot.updatedAt || 0).getTime();
-        const localTime = localSnap ? new Date(localSnap.updatedAt || 0).getTime() : 0;
-        if (invitedCfg || !localSnap || localSnap.isSeedDefault || remoteTime >= localTime) {
-          const applied = { ...remote.snapshot, isSeedDefault: false };
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(applied));
-          this.emitStatus({ mode: 'remote', connected: true, cloudError: null, lastSyncedAt: applied.updatedAt });
-          return applied;
-        }
-        // Local has newer un-pushed edits: push them up to Cloud
-        void upsertRemoteRow(cfg, localSnap);
-        this.emitStatus({ mode: 'remote', connected: true, cloudError: null, lastSyncedAt: localSnap.updatedAt });
-      } else if (remote.ok) {
-        this.emitStatus({ mode: 'remote', connected: true, cloudError: null });
-      } else {
-        this.emitStatus({ mode: 'remote', connected: false, cloudError: remote.error ?? 'Cloud sync failed' });
+    const membership = await fetchMyMembership();
+    if (!membership) {
+      this.isCloudActive = false;
+      this.stopRealtime();
+      this.emitStatus({
+        mode: 'local',
+        connected: true,
+        userEmail: user.email ?? null,
+        crewName: null,
+        memberRole: null,
+        needsWorkspaceJoin: true,
+        cloudError: null,
+      });
+      return null;
+    }
+
+    this.isCloudActive = true;
+    this.startRealtime();
+    this.emitStatus({
+      mode: 'remote',
+      connected: true,
+      userEmail: user.email ?? null,
+      crewName: membership.crew_name,
+      memberRole: membership.role,
+      needsWorkspaceJoin: false,
+      cloudError: null,
+    });
+
+    const { data: row, error } = await supabase
+      .from('studio_workspaces')
+      .select('data, updated_at')
+      .eq('id', STUDIO_WORKSPACE_ID)
+      .maybeSingle();
+
+    if (error) {
+      this.emitStatus({
+        mode: 'remote',
+        connected: false,
+        cloudError: error.message,
+      });
+      return null;
+    }
+
+    const localSnap = this.readLocalSnapshot();
+    const remoteData = row?.data;
+
+    if (isValidWorkspaceData(remoteData)) {
+      const migratedRemote = migrateSnapshot({ ...remoteData, isSeedDefault: false });
+      const remoteTime = new Date(migratedRemote.updatedAt || row?.updated_at || 0).getTime();
+      const localTime = localSnap ? new Date(localSnap.updatedAt || 0).getTime() : 0;
+
+      if (!localSnap || localSnap.isSeedDefault || remoteTime >= localTime) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(migratedRemote));
+        this.listeners.forEach((fn) => fn(migratedRemote));
+        this.emitStatus({ lastSyncedAt: migratedRemote.updatedAt, connected: true, cloudError: null });
+        return migratedRemote;
+      }
+
+      // Local has newer unsynced edits: push them up
+      if (localSnap) {
+        await this.pushToCloud(localSnap);
+        return localSnap;
+      }
+    } else {
+      // Cloud workspace is brand-new empty `{}`: initialize it with current local or seed snapshot
+      const initialSnap = localSnap ?? (createSeed ? createSeed() : null);
+      if (initialSnap) {
+        const cleanInitial = { ...initialSnap, isSeedDefault: false, updatedAt: nowIso() };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(cleanInitial));
+        await this.pushToCloud(cleanInitial);
+        this.listeners.forEach((fn) => fn(cleanInitial));
+        return cleanInitial;
       }
     }
 
+    return null;
+  }
+
+  private startRealtime() {
+    if (this.realtimeChannel) return;
+    const supabase = getSupabaseClient();
+    this.realtimeChannel = supabase
+      .channel(`studio-sync-${STUDIO_WORKSPACE_ID}`)
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'studio_workspaces',
+          filter: `id=eq.${STUDIO_WORKSPACE_ID}`,
+        },
+        (payload) => {
+          const nextRow = payload.new as { data?: unknown; updated_at?: string } | null;
+          if (!nextRow || !isValidWorkspaceData(nextRow.data)) return;
+          const incoming = migrateSnapshot({ ...nextRow.data, isSeedDefault: false });
+          if (incoming.updatedAt && incoming.updatedAt === this.lastPushedUpdatedAt) {
+            return;
+          }
+          const localSnap = this.readLocalSnapshot();
+          const incomingTime = new Date(incoming.updatedAt || nextRow.updated_at || 0).getTime();
+          const localTime = localSnap ? new Date(localSnap.updatedAt || 0).getTime() : 0;
+          if (incomingTime > localTime || localSnap?.isSeedDefault) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(incoming));
+            this.channel?.postMessage({ sender: this.instanceId, snapshot: incoming });
+            this.listeners.forEach((fn) => fn(incoming));
+            this.emitStatus({
+              mode: 'remote',
+              connected: true,
+              lastSyncedAt: incoming.updatedAt,
+              cloudError: null,
+            });
+          }
+        }
+      )
+      .subscribe();
+  }
+
+  private stopRealtime() {
+    if (!this.realtimeChannel) return;
+    const supabase = getSupabaseClient();
+    void supabase.removeChannel(this.realtimeChannel);
+    this.realtimeChannel = null;
+  }
+
+  async load(createSeed: () => WorkspaceSnapshot): Promise<WorkspaceSnapshot> {
+    const cloudLoaded = await this.syncSessionAndPull(createSeed);
+    if (cloudLoaded) return cloudLoaded;
+
+    const localSnap = this.readLocalSnapshot();
     if (localSnap) return localSnap;
 
     const seed = createSeed();
@@ -318,56 +320,84 @@ export class LocalSyncAdapter implements SyncAdapter {
       console.error('Failed to persist workspace snapshot:', err);
     }
 
-    const cfg = getCloudSyncConfig();
-    if (cfg?.enabled) {
-      if (this.pushTimer) window.clearTimeout(this.pushTimer);
-      this.pushTimer = window.setTimeout(async () => {
-        const res = await upsertRemoteRow(cfg, snapshot);
-        if (res.ok) {
-          this.emitStatus({ mode: 'remote', connected: true, cloudError: null, lastSyncedAt: nowIso() });
-        } else {
-          this.emitStatus({ mode: 'remote', connected: false, cloudError: res.error ?? 'Sync error' });
-        }
-      }, 400);
-    }
-  }
+    if (!this.isCloudActive) return;
 
-  async pullFromCloud(): Promise<{ ok: boolean; snapshot?: WorkspaceSnapshot; error?: string }> {
-    const cfg = getCloudSyncConfig();
-    if (!cfg?.enabled) return { ok: false, error: 'Cloud sync is not configured.' };
-    const res = await fetchRemoteRow(cfg);
-    if (!res.ok) {
-      this.emitStatus({ mode: 'remote', connected: false, cloudError: res.error ?? 'Pull failed' });
-      return res;
-    }
-    if (res.snapshot) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(res.snapshot));
-      this.channel?.postMessage({ sender: this.instanceId, snapshot: res.snapshot });
-      this.listeners.forEach((fn) => fn(res.snapshot!));
-      this.emitStatus({ mode: 'remote', connected: true, cloudError: null, lastSyncedAt: res.snapshot.updatedAt });
-    }
-    return res;
+    if (this.pushTimer) window.clearTimeout(this.pushTimer);
+    this.pushTimer = window.setTimeout(() => {
+      void this.pushToCloud(snapshot);
+    }, 350);
   }
 
   async pushToCloud(snapshot: WorkspaceSnapshot): Promise<{ ok: boolean; error?: string }> {
-    const cfg = getCloudSyncConfig();
-    if (!cfg?.enabled) return { ok: false, error: 'Cloud sync is not configured.' };
-    const res = await upsertRemoteRow(cfg, snapshot);
-    if (res.ok) {
-      this.emitStatus({ mode: 'remote', connected: true, cloudError: null, lastSyncedAt: nowIso() });
-    } else {
-      this.emitStatus({ mode: 'remote', connected: false, cloudError: res.error ?? 'Push failed' });
+    const supabase = getSupabaseClient();
+    const { data: userData } = await supabase.auth.getUser();
+    if (!userData.user) {
+      return { ok: false, error: 'Sign in first to save to Cloud.' };
     }
-    return res;
+
+    const cleanSnapshot: WorkspaceSnapshot = { ...snapshot, isSeedDefault: false };
+    this.lastPushedUpdatedAt = cleanSnapshot.updatedAt;
+
+    const { error } = await supabase
+      .from('studio_workspaces')
+      .update({
+        data: cleanSnapshot,
+        updated_by: userData.user.id,
+        updated_at: cleanSnapshot.updatedAt || nowIso(),
+      })
+      .eq('id', STUDIO_WORKSPACE_ID);
+
+    if (error) {
+      this.emitStatus({ mode: 'remote', connected: false, cloudError: error.message });
+      return { ok: false, error: error.message };
+    }
+
+    this.emitStatus({
+      mode: 'remote',
+      connected: true,
+      lastSyncedAt: cleanSnapshot.updatedAt,
+      cloudError: null,
+    });
+    return { ok: true };
+  }
+
+  async pullFromCloud(): Promise<{ ok: boolean; snapshot?: WorkspaceSnapshot; error?: string }> {
+    const supabase = getSupabaseClient();
+    const { data: row, error } = await supabase
+      .from('studio_workspaces')
+      .select('data, updated_at')
+      .eq('id', STUDIO_WORKSPACE_ID)
+      .maybeSingle();
+
+    if (error) {
+      this.emitStatus({ mode: 'remote', connected: false, cloudError: error.message });
+      return { ok: false, error: error.message };
+    }
+    if (!row || !isValidWorkspaceData(row.data)) {
+      return { ok: true, snapshot: undefined };
+    }
+
+    const incoming = migrateSnapshot({ ...row.data, isSeedDefault: false });
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(incoming));
+    this.channel?.postMessage({ sender: this.instanceId, snapshot: incoming });
+    this.listeners.forEach((fn) => fn(incoming));
+    this.emitStatus({
+      mode: 'remote',
+      connected: true,
+      lastSyncedAt: incoming.updatedAt,
+      cloudError: null,
+    });
+    return { ok: true, snapshot: incoming };
   }
 
   importSnapshot(jsonText: string): WorkspaceSnapshot {
     const parsed = JSON.parse(jsonText) as WorkspaceSnapshot;
-    if (!parsed || !Array.isArray(parsed.projects) || parsed.projects.length === 0) {
+    if (!isValidWorkspaceData(parsed)) {
       throw new Error('Invalid Beckllen Studio backup JSON file.');
     }
     const migrated = migrateSnapshot({
       ...parsed,
+      isSeedDefault: false,
       updatedAt: nowIso(),
     });
     void this.save(migrated);
@@ -377,6 +407,14 @@ export class LocalSyncAdapter implements SyncAdapter {
 
   subscribe(listener: SyncListener): () => void {
     this.listeners.add(listener);
+    const supabase = getSupabaseClient();
+
+    const { data: authSub } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'TOKEN_REFRESHED') {
+        void this.syncSessionAndPull();
+      }
+    });
+
     const onStorage = (e: StorageEvent) => {
       if (e.key === STORAGE_KEY && e.newValue) {
         try {
@@ -387,43 +425,21 @@ export class LocalSyncAdapter implements SyncAdapter {
       }
     };
     const onFocus = () => {
-      if (!getCloudSyncConfig()?.enabled) return;
-      void this.pullIfNewer(listener);
+      if (this.isCloudActive) {
+        void this.pullFromCloud();
+      }
     };
+
     window.addEventListener('storage', onStorage);
     window.addEventListener('focus', onFocus);
 
-    const pollId = window.setInterval(() => {
-      if (!getCloudSyncConfig()?.enabled) return;
-      void this.pullIfNewer(listener);
-    }, 12000);
-
     return () => {
       this.listeners.delete(listener);
+      authSub.subscription.unsubscribe();
       window.removeEventListener('storage', onStorage);
       window.removeEventListener('focus', onFocus);
-      window.clearInterval(pollId);
+      this.stopRealtime();
     };
-  }
-
-  private async pullIfNewer(listener: SyncListener) {
-    const cfg = getCloudSyncConfig();
-    if (!cfg?.enabled) return;
-    const remote = await fetchRemoteRow(cfg);
-    if (!remote.ok || !remote.snapshot) return;
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      const local = raw ? (JSON.parse(raw) as WorkspaceSnapshot) : null;
-      const remoteTime = new Date(remote.snapshot.updatedAt || 0).getTime();
-      const localTime = local ? new Date(local.updatedAt || 0).getTime() : 0;
-      if (remoteTime > localTime) {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(remote.snapshot));
-        listener(remote.snapshot);
-        this.emitStatus({ mode: 'remote', connected: true, cloudError: null, lastSyncedAt: remote.snapshot.updatedAt });
-      }
-    } catch {
-      // ignore poll comparison error
-    }
   }
 
   async reset(createSeed: () => WorkspaceSnapshot): Promise<WorkspaceSnapshot> {
@@ -433,5 +449,5 @@ export class LocalSyncAdapter implements SyncAdapter {
   }
 }
 
-export const localSyncAdapter = new LocalSyncAdapter();
+export const localSyncAdapter = new StudioSyncAdapter();
 export const syncAdapter: SyncAdapter = localSyncAdapter;
