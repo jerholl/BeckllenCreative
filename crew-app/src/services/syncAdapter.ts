@@ -22,8 +22,8 @@ export interface SyncAdapter {
   reset(createSeed: () => WorkspaceSnapshot): Promise<WorkspaceSnapshot>;
 }
 
-const STORAGE_KEY = 'beckllen-crew-workspace-v4';
-const CHANNEL_NAME = 'beckllen-crew-sync-v4';
+const STORAGE_KEY = 'beckllen-crew-workspace-v5';
+const CHANNEL_NAME = 'beckllen-crew-sync-v5';
 
 export class LocalSyncAdapter implements SyncAdapter {
   readonly mode = 'local' as const;

@@ -50,6 +50,25 @@ const STATUS_LABEL: Record<TaskStatus, string> = {
   done: 'Completed',
 };
 
+const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+function computeNextMonthLabel(existing: string[]): string {
+  for (let i = existing.length - 1; i >= 0; i -= 1) {
+    const match = existing[i].match(/^([A-Za-z]{3})\s+(\d{4})$/);
+    if (match) {
+      const mIdx = MONTH_NAMES.findIndex((m) => m.toLowerCase() === match[1].toLowerCase());
+      const yr = Number(match[2]);
+      if (mIdx !== -1 && !Number.isNaN(yr)) {
+        const nextIdx = (mIdx + 1) % 12;
+        const nextYr = mIdx === 11 ? yr + 1 : yr;
+        const candidate = `${MONTH_NAMES[nextIdx]} ${nextYr}`;
+        if (!existing.includes(candidate)) return candidate;
+      }
+    }
+  }
+  return `Month ${existing.length + 1}`;
+}
+
 function trackToCategory(track: string): RoadmapCategory {
   const t = track.toLowerCase();
   if (t.includes('social')) return 'Social Media';
@@ -80,20 +99,20 @@ export const ScheduleModule: React.FC = () => {
     isSceneLockedByOther,
   } = useWorkspace();
 
+  // Dedicated 3-board switcher: KnightHawk | Immortal Vault | Steinmetz (+ All Boards)
+  const [activeBoard, setActiveBoard] = useState<string>('KnightHawk');
   const [sheetTab, setSheetTab] = useState<'master' | 'completed' | string>('Dec 2026');
   const [viewMode, setViewMode] = useState<'board' | 'sheet'>('board');
   const [boardGrouping, setBoardGrouping] = useState<BoardGrouping>('status');
   const [showTemplates, setShowTemplates] = useState(true);
 
   // Filters
-  const [filterProd, setFilterProd] = useState<string>('ALL');
   const [filterTrack, setFilterTrack] = useState<string>('ALL');
   const [filterImportantOnly, setFilterImportantOnly] = useState(false);
 
   // Trello inline "+ Add a card" per column
   const [addingColId, setAddingColId] = useState<string | null>(null);
   const [colDraftTitle, setColDraftTitle] = useState('');
-  const [colDraftProd, setColDraftProd] = useState('Immortal Vault');
   const [colDraftTrack, setColDraftTrack] = useState('Socials');
 
   // Card Detail Modal
@@ -101,12 +120,12 @@ export const ScheduleModule: React.FC = () => {
 
   // Add Month / Production / Track inline inputs
   const [newMonthName, setNewMonthName] = useState('');
+  const [monthMsg, setMonthMsg] = useState<string | null>(null);
   const [newProdName, setNewProdName] = useState('');
   const [newTrackName, setNewTrackName] = useState('');
 
   // Quick-add row for Sheet mode
   const [newMonth, setNewMonth] = useState('Dec 2026');
-  const [newProduction, setNewProduction] = useState('Immortal Vault');
   const [newTrack, setNewTrack] = useState('Socials');
   const [newTaskTitle, setNewTaskTitle] = useState('');
   const [newImportant, setNewImportant] = useState(false);
@@ -124,44 +143,50 @@ export const ScheduleModule: React.FC = () => {
   const [dragOverColId, setDragOverColId] = useState<string | null>(null);
   const [dragOverTab, setDragOverTab] = useState<string | null>(null);
 
-  const months = snapshot?.months ?? ['Dec 2026', 'Jan 2027'];
-  const productions = snapshot?.productions ?? [];
+  const months = snapshot?.months ?? ['Dec 2026', 'Jan 2027', 'Feb 2027'];
+  const productions = snapshot?.productions ?? [
+    { id: 'kh', name: 'KnightHawk', color: '#fb7185' },
+    { id: 'iv', name: 'Immortal Vault', color: '#4ade80' },
+    { id: 'st', name: 'Steinmetz', color: '#60a5fa' },
+  ];
   const tracks = snapshot?.tracks ?? [];
   const templates = snapshot?.blanketTemplates ?? [];
   const allItems = snapshot?.roadmapItems ?? [];
-  const crewList = snapshot?.crew ?? [];
 
   const targetStampMonth =
     sheetTab !== 'master' && sheetTab !== 'completed' ? sheetTab : months[0] ?? 'Dec 2026';
 
-  const tabItems = useMemo(() => {
+  const defaultProdForNewCard =
+    activeBoard === 'ALL' ? productions[0]?.name ?? 'KnightHawk' : activeBoard;
+
+  const boardItems = useMemo(() => {
     return allItems
       .filter((item) => {
+        if (activeBoard !== 'ALL' && item.production !== activeBoard) return false;
         if (boardGrouping === 'month' && viewMode === 'board') return true;
         if (sheetTab === 'completed') return item.status === 'done';
         if (sheetTab !== 'master') return item.month === sheetTab;
         return true;
       })
       .sort((a, b) => a.scheduleOrder - b.scheduleOrder || a.updatedAt.localeCompare(b.updatedAt));
-  }, [allItems, sheetTab, boardGrouping, viewMode]);
+  }, [allItems, activeBoard, sheetTab, boardGrouping, viewMode]);
 
   const filteredRows = useMemo(() => {
-    return tabItems.filter((item) => {
-      if (filterProd !== 'ALL' && item.production !== filterProd) return false;
+    return boardItems.filter((item) => {
       if (filterTrack !== 'ALL' && item.track !== filterTrack) return false;
       if (filterImportantOnly && !item.important) return false;
       return true;
     });
-  }, [tabItems, filterProd, filterTrack, filterImportantOnly]);
+  }, [boardItems, filterTrack, filterImportantOnly]);
 
   const kpis = useMemo(() => {
-    const total = tabItems.length;
-    const completed = tabItems.filter((i) => i.status === 'done').length;
-    const inProgress = tabItems.filter((i) => i.status === 'in-progress').length;
-    const notStarted = tabItems.filter((i) => i.status === 'not-started').length;
+    const total = boardItems.length;
+    const completed = boardItems.filter((i) => i.status === 'done').length;
+    const inProgress = boardItems.filter((i) => i.status === 'in-progress').length;
+    const notStarted = boardItems.filter((i) => i.status === 'not-started').length;
     const pct = total > 0 ? (completed / total) * 100 : 0;
     return { total, completed, inProgress, notStarted, pct };
-  }, [tabItems]);
+  }, [boardItems]);
 
   const editingCard = allItems.find((i) => i.id === editingCardId) ?? null;
 
@@ -176,7 +201,9 @@ export const ScheduleModule: React.FC = () => {
     const ts = nowIso();
     mutateSnapshot((prev) => ({
       ...prev,
-      roadmapItems: prev.roadmapItems.map((r) => (r.id === id ? { ...r, ...patch, updatedAt: ts } : r)),
+      roadmapItems: (prev.roadmapItems ?? []).map((r) =>
+        r.id === id ? { ...r, ...patch, updatedAt: ts } : r
+      ),
     }));
   }
 
@@ -185,17 +212,8 @@ export const ScheduleModule: React.FC = () => {
     if (editingCardId === id) setEditingCardId(null);
     mutateSnapshot((prev) => ({
       ...prev,
-      roadmapItems: prev.roadmapItems.filter((r) => r.id !== id),
+      roadmapItems: (prev.roadmapItems ?? []).filter((r) => r.id !== id),
     }));
-  }
-
-  function toggleCrewAssignment(item: RoadmapItem, crewId: UUID) {
-    if (isSceneLockedByOther(item.id)) return;
-    const exists = item.assignedCrewIds.includes(crewId);
-    const next = exists
-      ? item.assignedCrewIds.filter((id) => id !== crewId)
-      : [...item.assignedCrewIds, crewId];
-    updateRow(item.id, { assignedCrewIds: next });
   }
 
   function handleAddCardToColumn(colId: string, e: React.FormEvent) {
@@ -206,7 +224,7 @@ export const ScheduleModule: React.FC = () => {
       id: newUuid(),
       projectId: activeProject.id,
       month: boardGrouping === 'month' ? colId : targetStampMonth,
-      production: colDraftProd || productions[0]?.name || 'Immortal Vault',
+      production: defaultProdForNewCard,
       track: colDraftTrack || tracks[0] || 'Socials',
       title: colDraftTitle.trim(),
       important: false,
@@ -217,14 +235,14 @@ export const ScheduleModule: React.FC = () => {
       scheduleOrder: allItems.length,
       scheduledDate: '2026-12-15',
       status: boardGrouping === 'status' ? (colId as TaskStatus) : 'not-started',
-      assignedCrewIds: [activeCrew.id],
+      assignedCrewIds: [],
       assignedRole: 'Producer / Director',
       notes: '',
       updatedAt: ts,
     };
     mutateSnapshot((prev) => ({
       ...prev,
-      roadmapItems: [...prev.roadmapItems, item],
+      roadmapItems: [...(prev.roadmapItems ?? []), item],
     }));
     setColDraftTitle('');
     setAddingColId(null);
@@ -241,7 +259,7 @@ export const ScheduleModule: React.FC = () => {
       id: newUuid(),
       projectId: activeProject.id,
       month: rowMonth,
-      production: newProduction || productions[0]?.name || 'Beckllen Studio',
+      production: defaultProdForNewCard,
       track: newTrack || tracks[0] || 'Misc',
       title: newTaskTitle.trim(),
       important: newImportant,
@@ -252,7 +270,7 @@ export const ScheduleModule: React.FC = () => {
       scheduleOrder: allItems.length,
       scheduledDate: '2026-12-15',
       status: 'not-started',
-      assignedCrewIds: [activeCrew.id],
+      assignedCrewIds: [],
       assignedRole: 'Producer / Director',
       notes: '',
       updatedAt: ts,
@@ -260,7 +278,7 @@ export const ScheduleModule: React.FC = () => {
 
     mutateSnapshot((prev) => ({
       ...prev,
-      roadmapItems: [...prev.roadmapItems, item],
+      roadmapItems: [...(prev.roadmapItems ?? []), item],
     }));
     setNewTaskTitle('');
     setNewImportant(false);
@@ -281,7 +299,7 @@ export const ScheduleModule: React.FC = () => {
       id: newUuid(),
       projectId: activeProject.id,
       month: monthName,
-      production: item.production,
+      production: activeBoard !== 'ALL' ? activeBoard : item.production,
       track: item.track,
       title: item.task,
       important: item.important,
@@ -292,7 +310,7 @@ export const ScheduleModule: React.FC = () => {
       scheduleOrder: allItems.length + idx,
       scheduledDate: '2026-12-15',
       status: overrideStatus ?? item.status,
-      assignedCrewIds: [activeCrew.id],
+      assignedCrewIds: [],
       assignedRole: 'Producer / Director',
       notes: `From template: ${tpl.name}`,
       updatedAt: ts,
@@ -300,7 +318,7 @@ export const ScheduleModule: React.FC = () => {
 
     mutateSnapshot((prev) => ({
       ...prev,
-      roadmapItems: [...prev.roadmapItems, ...stamped],
+      roadmapItems: [...(prev.roadmapItems ?? []), ...stamped],
     }));
   }
 
@@ -340,7 +358,7 @@ export const ScheduleModule: React.FC = () => {
       items: [
         {
           id: newUuid(),
-          production: productions[0]?.name ?? 'Immortal Vault',
+          production: defaultProdForNewCard,
           track: tracks[0] ?? 'Socials',
           task: 'New template task — edit or add more rows',
           important: false,
@@ -353,21 +371,22 @@ export const ScheduleModule: React.FC = () => {
     };
     mutateSnapshot((prev) => ({
       ...prev,
-      blanketTemplates: [...prev.blanketTemplates, tpl],
+      blanketTemplates: [...(prev.blanketTemplates ?? []), tpl],
     }));
     setNewTplName('');
     setNewTplDesc('');
   }
 
   function saveCurrentMonthAsTemplate() {
-    if (tabItems.length === 0) return;
+    if (boardItems.length === 0) return;
     const ts = nowIso();
-    const label = sheetTab === 'master' ? 'Master Snapshot Blanket' : `${sheetTab} Blanket`;
+    const prefix = activeBoard === 'ALL' ? 'All Boards' : activeBoard;
+    const label = sheetTab === 'master' ? `${prefix} Master Blanket` : `${prefix} • ${sheetTab} Blanket`;
     const tpl: BlanketTemplate = {
       id: newUuid(),
       name: label,
-      description: `Captured ${tabItems.length} cards from ${sheetTab}.`,
-      items: tabItems.map((row) => ({
+      description: `Captured ${boardItems.length} cards from ${prefix}.`,
+      items: boardItems.map((row) => ({
         id: newUuid(),
         production: row.production,
         track: row.track,
@@ -381,21 +400,21 @@ export const ScheduleModule: React.FC = () => {
     };
     mutateSnapshot((prev) => ({
       ...prev,
-      blanketTemplates: [...prev.blanketTemplates, tpl],
+      blanketTemplates: [...(prev.blanketTemplates ?? []), tpl],
     }));
   }
 
   function deleteBlanketTemplate(tplId: UUID) {
     mutateSnapshot((prev) => ({
       ...prev,
-      blanketTemplates: prev.blanketTemplates.filter((t) => t.id !== tplId),
+      blanketTemplates: (prev.blanketTemplates ?? []).filter((t) => t.id !== tplId),
     }));
   }
 
   function addItemToTemplate(tplId: UUID) {
     const text = (tplDraftTask[tplId] ?? '').trim();
     if (!text) return;
-    const prod = tplDraftProd[tplId] || productions[0]?.name || 'Immortal Vault';
+    const prod = tplDraftProd[tplId] || defaultProdForNewCard;
     const trk = tplDraftTrack[tplId] || tracks[0] || 'Misc';
     const ts = nowIso();
     const newItem: BlanketTemplateItem = {
@@ -410,7 +429,7 @@ export const ScheduleModule: React.FC = () => {
     };
     mutateSnapshot((prev) => ({
       ...prev,
-      blanketTemplates: prev.blanketTemplates.map((t) =>
+      blanketTemplates: (prev.blanketTemplates ?? []).map((t) =>
         t.id === tplId ? { ...t, items: [...t.items, newItem], updatedAt: ts } : t
       ),
     }));
@@ -421,7 +440,7 @@ export const ScheduleModule: React.FC = () => {
     const ts = nowIso();
     mutateSnapshot((prev) => ({
       ...prev,
-      blanketTemplates: prev.blanketTemplates.map((t) =>
+      blanketTemplates: (prev.blanketTemplates ?? []).map((t) =>
         t.id === tplId
           ? { ...t, items: t.items.filter((i) => i.id !== itemId), updatedAt: ts }
           : t
@@ -433,7 +452,7 @@ export const ScheduleModule: React.FC = () => {
     const ts = nowIso();
     mutateSnapshot((prev) => ({
       ...prev,
-      blanketTemplates: prev.blanketTemplates.map((t) => {
+      blanketTemplates: (prev.blanketTemplates ?? []).map((t) => {
         if (t.id !== tplId) return t;
         const idx = t.items.findIndex((i) => i.id === itemId);
         const target = idx + dir;
@@ -448,40 +467,53 @@ export const ScheduleModule: React.FC = () => {
 
   function handleAddMonth(e: React.FormEvent) {
     e.preventDefault();
-    const m = newMonthName.trim();
-    if (!m || months.includes(m)) return;
-    mutateSnapshot((prev) => ({ ...prev, months: [...prev.months, m] }));
+    const typed = newMonthName.trim();
+    const m = typed || computeNextMonthLabel(months);
+    if (months.some((x) => x.toLowerCase() === m.toLowerCase())) {
+      setSheetTab(m);
+      setMonthMsg(`Switched to existing month "${m}".`);
+      return;
+    }
+    mutateSnapshot((prev) => ({
+      ...prev,
+      months: [...(prev.months ?? ['Dec 2026', 'Jan 2027', 'Feb 2027']), m],
+    }));
     setNewMonthName('');
-    setSheetTab(m);
+    setNewMonth(m);
+    if (boardGrouping !== 'month') {
+      setSheetTab(m);
+    }
+    setMonthMsg(`Added month "${m}".`);
   }
 
   function handleAddProduction(e: React.FormEvent) {
     e.preventDefault();
     const p = newProdName.trim();
     if (!p || productions.some((x) => x.name.toLowerCase() === p.toLowerCase())) return;
-    const palette = ['#4ade80', '#fb7185', '#60a5fa', '#f59e0b', '#c084fc', '#38e8c6'];
+    const palette = ['#fb7185', '#4ade80', '#60a5fa', '#f59e0b', '#c084fc', '#38e8c6'];
     mutateSnapshot((prev) => ({
       ...prev,
       productions: [
-        ...prev.productions,
-        { id: newUuid(), name: p, color: palette[prev.productions.length % palette.length] },
+        ...(prev.productions ?? []),
+        { id: newUuid(), name: p, color: palette[(prev.productions ?? []).length % palette.length] },
       ],
     }));
     setNewProdName('');
+    setActiveBoard(p);
   }
 
   function handleAddTrack(e: React.FormEvent) {
     e.preventDefault();
     const t = newTrackName.trim();
     if (!t || tracks.includes(t)) return;
-    mutateSnapshot((prev) => ({ ...prev, tracks: [...prev.tracks, t] }));
+    mutateSnapshot((prev) => ({ ...prev, tracks: [...(prev.tracks ?? []), t] }));
     setNewTrackName('');
   }
 
   function handleExportCsv() {
     downloadCsv(
-      `beckllen-production-${sheetTab.toLowerCase().replace(/\s+/g, '-')}.csv`,
-      ['Month', 'Production', 'Track', 'Task', 'Important', 'Status'],
+      `beckllen-${activeBoard.toLowerCase().replace(/\s+/g, '-')}-${sheetTab.toLowerCase().replace(/\s+/g, '-')}.csv`,
+      ['Month', 'Board', 'Track', 'Task', 'Important', 'Status'],
       filteredRows.map((r) => [
         r.month,
         r.production,
@@ -506,17 +538,67 @@ export const ScheduleModule: React.FC = () => {
     return filteredRows.filter((i) => i.scheduleLane === colId);
   }
 
+  const boardNameLabel = activeBoard === 'ALL' ? 'ALL PRODUCTION BOARDS' : `${activeBoard.toUpperCase()} BOARD`;
   const sheetHeading =
     boardGrouping === 'month' && viewMode === 'board'
-      ? 'PRODUCTION ROADMAP BOARD (BY MONTH)'
+      ? `${boardNameLabel} — ALL MONTHS`
       : sheetTab === 'master'
-      ? 'MASTER PRODUCTION BOARD'
+      ? `${boardNameLabel} — MASTER SCHEDULE`
       : sheetTab === 'completed'
-      ? 'COMPLETED PRODUCTION CARDS'
-      : `${sheetTab.toUpperCase()} PRODUCTION BOARD`;
+      ? `${boardNameLabel} — COMPLETED`
+      : `${boardNameLabel} — ${sheetTab.toUpperCase()}`;
 
   return (
     <div className="module-stack">
+      {/* 3-BOARD SWITCHER BAR (KnightHawk, Immortal Vault, Steinmetz + All Boards) */}
+      <div className="board-switcher-bar">
+        <div className="inline-controls">
+          <span className="mono-sm" style={{ marginRight: 4 }}>Boards:</span>
+          {productions.map((prod) => {
+            const count = allItems.filter((i) => i.production === prod.name).length;
+            const isActive = activeBoard === prod.name;
+            return (
+              <button
+                key={prod.id}
+                type="button"
+                className={`board-switch-btn ${isActive ? 'active' : ''}`}
+                style={
+                  isActive
+                    ? { borderColor: prod.color, background: `${prod.color}22`, color: 'var(--ink)' }
+                    : undefined
+                }
+                onClick={() => setActiveBoard(prod.name)}
+              >
+                <span className="dot" style={{ background: prod.color }} />
+                <span>{prod.name}</span>
+                <small>{count}</small>
+              </button>
+            );
+          })}
+          <button
+            type="button"
+            className={`board-switch-btn ${activeBoard === 'ALL' ? 'active' : ''}`}
+            onClick={() => setActiveBoard('ALL')}
+          >
+            <span>All Boards</span>
+            <small>{allItems.length}</small>
+          </button>
+        </div>
+
+        <form className="inline-controls" onSubmit={handleAddProduction}>
+          <input
+            className="input-sm"
+            style={{ width: 140 }}
+            placeholder="New board..."
+            value={newProdName}
+            onChange={(e) => setNewProdName(e.target.value)}
+          />
+          <button type="submit" className="btn-ghost-sm">
+            <Plus size={13} /> Board
+          </button>
+        </form>
+      </div>
+
       {/* BOARD HEADER + KPI SUMMARY */}
       <div className="sheet-banner-card">
         <div className="sheet-banner-top">
@@ -578,7 +660,7 @@ export const ScheduleModule: React.FC = () => {
         </div>
       </div>
 
-      {/* MONTH TABS + BOARD GROUPING */}
+      {/* MONTH TABS + WORKING ADD MONTH */}
       <div className="month-tabs-bar">
         {!(viewMode === 'board' && boardGrouping === 'month') && (
           <>
@@ -587,10 +669,12 @@ export const ScheduleModule: React.FC = () => {
               className={`month-tab ${sheetTab === 'master' ? 'active' : ''}`}
               onClick={() => setSheetTab('master')}
             >
-              Master Schedule ({allItems.length})
+              Master Schedule
             </button>
             {months.map((m) => {
-              const count = allItems.filter((i) => i.month === m).length;
+              const count = allItems.filter(
+                (i) => i.month === m && (activeBoard === 'ALL' || i.production === activeBoard)
+              ).length;
               return (
                 <button
                   key={m}
@@ -626,12 +710,12 @@ export const ScheduleModule: React.FC = () => {
               className={`month-tab ${sheetTab === 'completed' ? 'active' : ''}`}
               onClick={() => setSheetTab('completed')}
             >
-              Completed ({allItems.filter((i) => i.status === 'done').length})
+              Completed
             </button>
           </>
         )}
 
-        <form className="inline-controls" style={{ marginLeft: 'auto' }} onSubmit={handleAddMonth}>
+        <div className="inline-controls" style={{ marginLeft: 'auto' }}>
           {viewMode === 'board' && (
             <div className="segmented">
               <button
@@ -657,29 +741,32 @@ export const ScheduleModule: React.FC = () => {
               </button>
             </div>
           )}
-          <input
-            className="input-sm"
-            style={{ width: 118 }}
-            placeholder="e.g. Mar 2027"
-            value={newMonthName}
-            onChange={(e) => setNewMonthName(e.target.value)}
-          />
-          <button type="submit" className="btn-ghost-sm">
-            <Plus size={13} /> Add Month
-          </button>
-        </form>
+
+          <form className="inline-controls" onSubmit={handleAddMonth}>
+            <input
+              className="input-sm"
+              style={{ width: 122 }}
+              placeholder={computeNextMonthLabel(months)}
+              value={newMonthName}
+              onChange={(e) => setNewMonthName(e.target.value)}
+            />
+            <button type="submit" className="btn-accent" style={{ padding: '7px 12px' }}>
+              <Plus size={13} /> Add Month
+            </button>
+          </form>
+        </div>
       </div>
+
+      {monthMsg && (
+        <div className="banner-info" style={{ marginBottom: 0 }}>
+          {monthMsg}
+        </div>
+      )}
 
       {/* FILTER BAR */}
       <div className="panel-card" style={{ padding: '14px 18px' }}>
         <div className="panel-header-row" style={{ marginBottom: 0 }}>
           <div className="inline-controls">
-            <select className="select-sm" value={filterProd} onChange={(e) => setFilterProd(e.target.value)}>
-              <option value="ALL">All Productions</option>
-              {productions.map((p) => (
-                <option key={p.id} value={p.name}>{p.name}</option>
-              ))}
-            </select>
             <select className="select-sm" value={filterTrack} onChange={(e) => setFilterTrack(e.target.value)}>
               <option value="ALL">All Tracks</option>
               {tracks.map((t) => (
@@ -735,7 +822,6 @@ export const ScheduleModule: React.FC = () => {
                   {cards.map((card) => {
                     const prodColor = getProdColor(card.production);
                     const otherLock = isSceneLockedByOther(card.id);
-                    const assignedMembers = crewList.filter((c) => card.assignedCrewIds.includes(c.id));
 
                     return (
                       <div
@@ -768,9 +854,7 @@ export const ScheduleModule: React.FC = () => {
 
                         <div className="trello-card-title">{card.title}</div>
 
-                        {card.notes && (
-                          <p className="trello-card-notes">{card.notes}</p>
-                        )}
+                        {card.notes && <p className="trello-card-notes">{card.notes}</p>}
 
                         <div className="trello-card-foot">
                           <div className="inline-controls" style={{ gap: 6 }}>
@@ -787,34 +871,22 @@ export const ScheduleModule: React.FC = () => {
                             )}
                           </div>
 
-                          <div className="inline-controls" style={{ gap: 4 }}>
-                            {assignedMembers.map((m) => (
-                              <span
-                                key={m.id}
-                                className="trello-mini-avatar"
-                                style={{ background: m.color }}
-                                title={m.name}
-                              >
-                                {m.initials}
-                              </span>
-                            ))}
-                            <button
-                              type="button"
-                              className="icon-btn"
-                              style={{ padding: 4 }}
-                              title="Toggle Important"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                updateRow(card.id, { important: !card.important });
-                              }}
-                            >
-                              <Star
-                                size={12}
-                                fill={card.important ? '#facc15' : 'none'}
-                                color={card.important ? '#facc15' : '#94a3b8'}
-                              />
-                            </button>
-                          </div>
+                          <button
+                            type="button"
+                            className="icon-btn"
+                            style={{ padding: 4 }}
+                            title="Toggle Important"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              updateRow(card.id, { important: !card.important });
+                            }}
+                          >
+                            <Star
+                              size={12}
+                              fill={card.important ? '#facc15' : 'none'}
+                              color={card.important ? '#facc15' : '#94a3b8'}
+                            />
+                          </button>
                         </div>
                       </div>
                     );
@@ -828,21 +900,12 @@ export const ScheduleModule: React.FC = () => {
                   <form className="trello-add-composer" onSubmit={(e) => handleAddCardToColumn(col.id, e)}>
                     <textarea
                       rows={2}
-                      placeholder="Enter a title for this card..."
+                      placeholder={`Add card to ${defaultProdForNewCard}...`}
                       value={colDraftTitle}
                       onChange={(e) => setColDraftTitle(e.target.value)}
                       autoFocus
                     />
                     <div className="inline-controls" style={{ marginTop: 6 }}>
-                      <select
-                        className="select-xs"
-                        value={colDraftProd}
-                        onChange={(e) => setColDraftProd(e.target.value)}
-                      >
-                        {productions.map((p) => (
-                          <option key={p.id} value={p.name}>{p.name}</option>
-                        ))}
-                      </select>
                       <select
                         className="select-xs"
                         value={colDraftTrack}
@@ -890,11 +953,6 @@ export const ScheduleModule: React.FC = () => {
                 ))}
               </select>
             )}
-            <select value={newProduction} onChange={(e) => setNewProduction(e.target.value)}>
-              {productions.map((p) => (
-                <option key={p.id} value={p.name}>{p.name}</option>
-              ))}
-            </select>
             <select value={newTrack} onChange={(e) => setNewTrack(e.target.value)}>
               {tracks.map((t) => (
                 <option key={t} value={t}>{t}</option>
@@ -902,7 +960,7 @@ export const ScheduleModule: React.FC = () => {
             </select>
             <input
               style={{ flex: 2, minWidth: 220 }}
-              placeholder="New task..."
+              placeholder={`New task for ${defaultProdForNewCard}...`}
               value={newTaskTitle}
               onChange={(e) => setNewTaskTitle(e.target.value)}
             />
@@ -924,7 +982,7 @@ export const ScheduleModule: React.FC = () => {
               <thead>
                 <tr>
                   <th>Month</th>
-                  <th>Production</th>
+                  <th>Board</th>
                   <th>Track</th>
                   <th>Task</th>
                   <th style={{ textAlign: 'center' }}>Important</th>
@@ -988,42 +1046,28 @@ export const ScheduleModule: React.FC = () => {
         </div>
       )}
 
-      {/* MOVEABLE BLANKET TEMPLATES + PRODUCTION/TRACK MANAGERS */}
+      {/* MOVEABLE BLANKET TEMPLATES + TRACK MANAGER */}
       {showTemplates && (
         <div className="panel-card">
           <div className="panel-header-row">
             <div>
               <h3>Moveable Blanket Templates</h3>
               <p className="muted-sm">
-                Drag any Blanket Template straight onto a Trello column or Month tab—or click Stamp to add its cards. Add or delete templates and rows anytime.
+                Drag any Blanket Template onto a Trello column or Month tab—or click Stamp to copy its cards into {defaultProdForNewCard} ({targetStampMonth}).
               </p>
             </div>
-            <div className="inline-controls">
-              <form className="inline-controls" onSubmit={handleAddProduction}>
-                <input
-                  className="input-sm"
-                  style={{ width: 150 }}
-                  placeholder="New production..."
-                  value={newProdName}
-                  onChange={(e) => setNewProdName(e.target.value)}
-                />
-                <button type="submit" className="btn-ghost-sm">
-                  <Plus size={13} /> Production
-                </button>
-              </form>
-              <form className="inline-controls" onSubmit={handleAddTrack}>
-                <input
-                  className="input-sm"
-                  style={{ width: 130 }}
-                  placeholder="New track..."
-                  value={newTrackName}
-                  onChange={(e) => setNewTrackName(e.target.value)}
-                />
-                <button type="submit" className="btn-ghost-sm">
-                  <Plus size={13} /> Track
-                </button>
-              </form>
-            </div>
+            <form className="inline-controls" onSubmit={handleAddTrack}>
+              <input
+                className="input-sm"
+                style={{ width: 140 }}
+                placeholder="New track..."
+                value={newTrackName}
+                onChange={(e) => setNewTrackName(e.target.value)}
+              />
+              <button type="submit" className="btn-ghost-sm">
+                <Plus size={13} /> Track
+              </button>
+            </form>
           </div>
 
           <form className="add-line-bar" onSubmit={createBlanketTemplate}>
@@ -1117,7 +1161,7 @@ export const ScheduleModule: React.FC = () => {
                 <div className="template-add-row">
                   <select
                     className="select-xs"
-                    value={tplDraftProd[tpl.id] ?? productions[0]?.name ?? ''}
+                    value={tplDraftProd[tpl.id] ?? defaultProdForNewCard}
                     onChange={(e) => setTplDraftProd((p) => ({ ...p, [tpl.id]: e.target.value }))}
                   >
                     {productions.map((p) => (
@@ -1151,7 +1195,7 @@ export const ScheduleModule: React.FC = () => {
                   style={{ width: '100%', justifyContent: 'center', marginTop: 10 }}
                   onClick={() => stampBlanketTemplate(tpl.id, targetStampMonth)}
                 >
-                  + Stamp into {targetStampMonth} ({tpl.items.length} cards)
+                  + Stamp into {defaultProdForNewCard} • {targetStampMonth} ({tpl.items.length} cards)
                 </button>
               </div>
             ))}
@@ -1225,7 +1269,7 @@ export const ScheduleModule: React.FC = () => {
                   </select>
                 </label>
                 <label>
-                  <span>Production</span>
+                  <span>Board</span>
                   <select
                     disabled={Boolean(isSceneLockedByOther(editingCard.id))}
                     value={editingCard.production}
@@ -1262,7 +1306,7 @@ export const ScheduleModule: React.FC = () => {
                 </label>
               </div>
 
-              <div className="inline-controls" style={{ justifyContent: 'space-between', marginBottom: 12 }}>
+              <div className="inline-controls" style={{ marginBottom: 12 }}>
                 <label className="inline-controls" style={{ cursor: 'pointer', fontSize: '0.86rem' }}>
                   <input
                     type="checkbox"
@@ -1272,28 +1316,6 @@ export const ScheduleModule: React.FC = () => {
                   />
                   Mark as Important (Yellow Card Highlight)
                 </label>
-                <div className="crew-avatar-row">
-                  {crewList.map((member) => {
-                    const active = editingCard.assignedCrewIds.includes(member.id);
-                    return (
-                      <button
-                        key={member.id}
-                        type="button"
-                        disabled={Boolean(isSceneLockedByOther(editingCard.id))}
-                        className={`crew-chip-dot ${active ? 'assigned' : ''}`}
-                        style={{
-                          borderColor: member.color,
-                          background: active ? member.color : 'transparent',
-                          color: active ? '#0b0a0f' : member.color,
-                        }}
-                        title={member.name}
-                        onClick={() => toggleCrewAssignment(editingCard, member.id)}
-                      >
-                        {member.initials}
-                      </button>
-                    );
-                  })}
-                </div>
               </div>
 
               <label className="block-label" style={{ marginBottom: 16 }}>

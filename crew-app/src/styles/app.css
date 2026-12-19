@@ -1633,6 +1633,47 @@ textarea:focus {
   gap: 14px;
 }
 
+.board-switcher-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.board-switch-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-strong);
+  color: var(--muted);
+  border-radius: 12px;
+  padding: 9px 16px;
+  font-family: var(--font-display);
+  font-size: 0.92rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.15s, border-color 0.15s, background 0.15s, color 0.15s;
+}
+
+.board-switch-btn:hover {
+  transform: translateY(-1px);
+  color: var(--ink);
+}
+
+.board-switch-btn.active {
+  border-color: var(--teal);
+  background: rgba(56, 232, 198, 0.12);
+  color: var(--ink);
+}
+
+.board-switch-btn small {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  opacity: 0.8;
+}
+
 @media (max-width: 900px) {
   .template-grid-cards {
     grid-template-columns: 1fr;

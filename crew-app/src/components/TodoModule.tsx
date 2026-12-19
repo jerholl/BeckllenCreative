@@ -27,7 +27,7 @@ const TASK_CATEGORIES: RoadmapCategory[] = [
 ];
 
 export const TodoModule: React.FC = () => {
-  const { snapshot, activeProject, projectTasks, mutateSnapshot } = useWorkspace();
+  const { snapshot, activeProject, mutateSnapshot } = useWorkspace();
 
   const [filterDept, setFilterDept] = useState<Department | 'ALL'>('ALL');
   const [filterCategory, setFilterCategory] = useState<RoadmapCategory | 'ALL'>('ALL');
@@ -40,11 +40,13 @@ export const TodoModule: React.FC = () => {
   const [assigneeId, setAssigneeId] = useState<UUID | ''>('');
   const [dueDate, setDueDate] = useState('2026-12-21');
   const [priority, setPriority] = useState<CrewTask['priority']>('medium');
+  const [feedback, setFeedback] = useState<string | null>(null);
 
   const crew = snapshot?.crew ?? [];
+  const allTasks = snapshot?.tasks ?? [];
 
   const filteredTasks = useMemo(() => {
-    return projectTasks
+    return allTasks
       .filter((t) => {
         if (filterDept !== 'ALL' && t.department !== filterDept) return false;
         if (filterCategory !== 'ALL' && (t.category ?? 'Admin') !== filterCategory) return false;
@@ -54,24 +56,30 @@ export const TodoModule: React.FC = () => {
         return true;
       })
       .sort((a, b) => Number(a.completed) - Number(b.completed) || a.dueDate.localeCompare(b.dueDate));
-  }, [projectTasks, filterDept, filterCategory, filterAssignee, filterState]);
+  }, [allTasks, filterDept, filterCategory, filterAssignee, filterState]);
 
-  if (!activeProject) return null;
+  if (!snapshot) return null;
 
   function addTask(e: React.FormEvent) {
     e.preventDefault();
-    if (!title.trim() || !activeProject) return;
+    const trimmed = title.trim();
+    if (!trimmed) {
+      setFeedback('Enter a task title first before clicking Add Task.');
+      return;
+    }
     const ts = nowIso();
+    const fallbackProjectId = activeProject?.id ?? snapshot?.projects[0]?.id ?? 'default';
+
     mutateSnapshot((prev) => ({
       ...prev,
       tasks: [
-        ...prev.tasks,
+        ...(prev.tasks ?? []),
         {
           id: newUuid(),
-          projectId: activeProject.id,
+          projectId: fallbackProjectId,
           sceneId: null,
           category,
-          title: title.trim(),
+          title: trimmed,
           department,
           assigneeId: assigneeId || null,
           dueDate,
@@ -81,32 +89,40 @@ export const TodoModule: React.FC = () => {
         },
       ],
     }));
+
+    // Ensure the new task is visible immediately even if filters were set differently
+    if (filterCategory !== 'ALL' && filterCategory !== category) setFilterCategory('ALL');
+    if (filterDept !== 'ALL' && filterDept !== department) setFilterDept('ALL');
+    if (filterAssignee !== 'ALL' && filterAssignee !== (assigneeId || '')) setFilterAssignee('ALL');
+    if (filterState === 'done') setFilterState('all');
+
     setTitle('');
+    setFeedback(`Added task: "${trimmed}"`);
   }
 
   function updateTask(id: UUID, patch: Partial<CrewTask>) {
     const ts = nowIso();
     mutateSnapshot((prev) => ({
       ...prev,
-      tasks: prev.tasks.map((t) => (t.id === id ? { ...t, ...patch, updatedAt: ts } : t)),
+      tasks: (prev.tasks ?? []).map((t) => (t.id === id ? { ...t, ...patch, updatedAt: ts } : t)),
     }));
   }
 
   function deleteTask(id: UUID) {
     mutateSnapshot((prev) => ({
       ...prev,
-      tasks: prev.tasks.filter((t) => t.id !== id),
+      tasks: (prev.tasks ?? []).filter((t) => t.id !== id),
     }));
   }
 
-  const openCount = projectTasks.filter((t) => !t.completed).length;
+  const openCount = allTasks.filter((t) => !t.completed).length;
 
   return (
     <div className="module-stack">
       <div className="panel-card">
         <div className="panel-header-row">
           <div>
-            <h2>Crew To-Do List ({openCount} Open / {projectTasks.length} Total)</h2>
+            <h2>Crew To-Do List ({openCount} Open / {allTasks.length} Total)</h2>
             <p className="muted-sm">
               Track operational tasks across social media drops, props, locations, permits, camera prep, and post-production.
             </p>
@@ -171,6 +187,8 @@ export const TodoModule: React.FC = () => {
             <Plus size={14} /> Add Task
           </button>
         </form>
+
+        {feedback && <div className="banner-info">{feedback}</div>}
 
         <div className="table-scroll">
           <table className="crew-table">
