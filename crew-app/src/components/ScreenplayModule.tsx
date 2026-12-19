@@ -41,7 +41,7 @@ export const ScreenplayModule: React.FC = () => {
   const [pdfBuffer, setPdfBuffer] = useState<ArrayBuffer | null>(null);
   const [pageNumber, setPageNumber] = useState(1);
   const [numPages, setNumPages] = useState(1);
-  const [zoom, setZoom] = useState(1.15);
+  const [zoom, setZoom] = useState(1.05);
   const pdfCanvasRef = useRef<HTMLCanvasElement | null>(null);
 
   const [editingHeading, setEditingHeading] = useState('');
@@ -340,7 +340,7 @@ export const ScreenplayModule: React.FC = () => {
         )}
       </div>
 
-      <div className="split-two">
+      <div className="screenplay-split">
         {/* Left: Scene Outline + Split/Merge/Rename */}
         <div className="panel-card">
           <div className="panel-header-row">
@@ -483,24 +483,35 @@ export const ScreenplayModule: React.FC = () => {
                   type="button"
                   className="icon-btn"
                   disabled={!pdfBuffer}
-                  onClick={() => setZoom((z) => Math.max(0.7, Number((z - 0.15).toFixed(2))))}
+                  onClick={() => setZoom((z) => Math.max(0.65, Number((z - 0.15).toFixed(2))))}
+                  title="Zoom out"
                 >
                   <ZoomOut size={14} />
                 </button>
+                <span className="mono-sm">{Math.round(zoom * 100)}%</span>
                 <button
                   type="button"
                   className="icon-btn"
                   disabled={!pdfBuffer}
                   onClick={() => setZoom((z) => Math.min(2.2, Number((z + 0.15).toFixed(2))))}
+                  title="Zoom in"
                 >
                   <ZoomIn size={14} />
+                </button>
+                <button
+                  type="button"
+                  className="icon-btn"
+                  disabled={!pdfBuffer}
+                  onClick={() => setZoom(1.0)}
+                >
+                  100%
                 </button>
               </div>
             </div>
 
             {pdfBuffer ? (
               <div className="pdf-canvas-scroll">
-                <canvas ref={pdfCanvasRef} />
+                <canvas ref={pdfCanvasRef} className="pdf-canvas-page" />
               </div>
             ) : (
               <div className="pdf-placeholder">

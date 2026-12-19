@@ -232,20 +232,57 @@ export function reconcileScenesWithRevision(
   return matched;
 }
 
+let activeRenderTask: { cancel: () => void } | null = null;
+
 export async function renderPdfPageToCanvas(
   buffer: ArrayBuffer,
   pageNumber: number,
   canvas: HTMLCanvasElement,
-  scale = 1.25
+  scale = 1.2
 ): Promise<number> {
+  if (activeRenderTask) {
+    try {
+      activeRenderTask.cancel();
+    } catch {
+      // ignore cancel race
+    }
+    activeRenderTask = null;
+  }
+
   const pdf = await pdfjsLib.getDocument({ data: buffer.slice(0) }).promise;
   const clampedPage = Math.min(Math.max(1, pageNumber), pdf.numPages);
   const page = await pdf.getPage(clampedPage);
   const viewport = page.getViewport({ scale });
+  const dpr = Math.min(typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1, 2);
+
   const ctx = canvas.getContext('2d');
   if (!ctx) return pdf.numPages;
-  canvas.width = viewport.width;
-  canvas.height = viewport.height;
-  await page.render({ canvasContext: ctx, viewport, canvas }).promise;
+
+  canvas.width = Math.floor(viewport.width * dpr);
+  canvas.height = Math.floor(viewport.height * dpr);
+  canvas.style.width = `${Math.floor(viewport.width)}px`;
+  canvas.style.height = `${Math.floor(viewport.height)}px`;
+
+  const renderTask = page.render({
+    canvasContext: ctx,
+    viewport,
+    canvas,
+    transform: dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : undefined,
+  });
+  activeRenderTask = renderTask;
+
+  try {
+    await renderTask.promise;
+  } catch (err) {
+    if (err && typeof err === 'object' && 'name' in err && (err as { name: string }).name === 'RenderingCancelledException') {
+      return pdf.numPages;
+    }
+    throw err;
+  } finally {
+    if (activeRenderTask === renderTask) {
+      activeRenderTask = null;
+    }
+  }
+
   return pdf.numPages;
 }

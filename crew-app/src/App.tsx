@@ -44,8 +44,6 @@ const WorkspaceShell: React.FC = () => {
     snapshot,
     syncStatus,
     activeProject,
-    activeCrew,
-    setActiveCrew,
     setActiveProject,
     createProject,
     resetDemoData,
@@ -87,7 +85,7 @@ const WorkspaceShell: React.FC = () => {
     setShowNewProj(false);
   }
 
-  if (!snapshot || !activeProject || !activeCrew) {
+  if (!snapshot || !activeProject) {
     return (
       <div style={{ padding: 48, fontFamily: 'var(--font-mono)', color: 'var(--muted)' }}>
         Loading Beckllen Creative Studio…
@@ -205,19 +203,6 @@ const WorkspaceShell: React.FC = () => {
           </div>
 
           <div className="topbar-right">
-            <span className="mono-sm">Active Crew:</span>
-            <select
-              className="select-sm"
-              aria-label="Active crew profile"
-              value={activeCrew.id}
-              onChange={(e) => setActiveCrew(e.target.value)}
-            >
-              {snapshot.crew.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name} ({c.department})
-                </option>
-              ))}
-            </select>
             <span className="sync-pill" title="IndexedDB + BroadcastChannel cross-tab sync">
               <span className="sync-dot" />
               {syncStatus.mode === 'local' ? 'Local Sync Ready' : 'Cloud Synced'}
