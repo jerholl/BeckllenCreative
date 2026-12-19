@@ -1,0 +1,261 @@
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { createSeedWorkspace } from '../data/seedProject';
+import { syncAdapter, SyncStatus } from '../services/syncAdapter';
+import {
+  BreakdownItem,
+  BudgetLineItem,
+  CrewMember,
+  CrewTask,
+  Project,
+  SavedPose,
+  Scene,
+  SceneLock,
+  ScriptRevision,
+  StoryboardFrame,
+  UUID,
+  WorkspaceSnapshot,
+} from '../types/domain';
+import { newUuid, nowIso } from '../utils/id';
+
+interface WorkspaceContextValue {
+  snapshot: WorkspaceSnapshot | null;
+  syncStatus: SyncStatus;
+  activeProject: Project | null;
+  activeCrew: CrewMember | null;
+  projectScenes: Scene[];
+  projectRevisions: ScriptRevision[];
+  projectBreakdowns: BreakdownItem[];
+  projectTasks: CrewTask[];
+  projectStoryboards: StoryboardFrame[];
+  projectPoses: SavedPose[];
+  projectBudgetAccounts: WorkspaceSnapshot['budgetAccounts'];
+  projectBudgetLines: BudgetLineItem[];
+  setActiveCrew: (crewId: UUID) => void;
+  setActiveProject: (projectId: UUID) => void;
+  createProject: (input: Pick<Project, 'title' | 'code' | 'medium' | 'fps' | 'aspectRatio'>) => void;
+  mutateSnapshot: (updater: (prev: WorkspaceSnapshot) => WorkspaceSnapshot) => void;
+  claimSceneLock: (sceneId: UUID) => { ok: boolean; lock?: SceneLock };
+  releaseSceneLock: (sceneId: UUID) => void;
+  isSceneLockedByOther: (sceneId: UUID) => SceneLock | null;
+  resetDemoData: () => Promise<void>;
+}
+
+const WorkspaceContext = createContext<WorkspaceContextValue | null>(null);
+
+export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [snapshot, setSnapshot] = useState<WorkspaceSnapshot | null>(null);
+  const [syncStatus, setSyncStatus] = useState<SyncStatus>({
+    mode: syncAdapter.mode,
+    connected: true,
+    lastSyncedAt: null,
+    pendingWrites: 0,
+  });
+  const saveTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    let mounted = true;
+    syncAdapter.load(createSeedWorkspace).then((loaded) => {
+      if (!mounted) return;
+      setSnapshot(loaded);
+      setSyncStatus((s) => ({ ...s, lastSyncedAt: loaded.updatedAt }));
+    });
+    const unsubscribe = syncAdapter.subscribe((incoming) => {
+      setSnapshot(incoming);
+      setSyncStatus((s) => ({ ...s, lastSyncedAt: incoming.updatedAt }));
+    });
+    return () => {
+      mounted = false;
+      unsubscribe();
+      if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
+    };
+  }, []);
+
+  const persist = useCallback((next: WorkspaceSnapshot) => {
+    setSyncStatus((s) => ({ ...s, pendingWrites: s.pendingWrites + 1 }));
+    if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
+    saveTimerRef.current = window.setTimeout(async () => {
+      await syncAdapter.save(next);
+      setSyncStatus((s) => ({
+        ...s,
+        pendingWrites: 0,
+        lastSyncedAt: next.updatedAt,
+      }));
+    }, 80);
+  }, []);
+
+  const mutateSnapshot = useCallback(
+    (updater: (prev: WorkspaceSnapshot) => WorkspaceSnapshot) => {
+      setSnapshot((prev) => {
+        if (!prev) return prev;
+        const updated = updater(prev);
+        const stamped: WorkspaceSnapshot = {
+          ...updated,
+          updatedAt: nowIso(),
+        };
+        persist(stamped);
+        return stamped;
+      });
+    },
+    [persist]
+  );
+
+  const setActiveCrew = useCallback(
+    (crewId: UUID) => {
+      mutateSnapshot((prev) => ({ ...prev, activeCrewId: crewId }));
+    },
+    [mutateSnapshot]
+  );
+
+  const setActiveProject = useCallback(
+    (projectId: UUID) => {
+      mutateSnapshot((prev) => ({ ...prev, activeProjectId: projectId }));
+    },
+    [mutateSnapshot]
+  );
+
+  const createProject = useCallback(
+    (input: Pick<Project, 'title' | 'code' | 'medium' | 'fps' | 'aspectRatio'>) => {
+      const ts = nowIso();
+      const pid = newUuid();
+      const acc1 = newUuid();
+      const acc2 = newUuid();
+      const acc3 = newUuid();
+      const acc4 = newUuid();
+      mutateSnapshot((prev) => ({
+        ...prev,
+        activeProjectId: pid,
+        projects: [
+          ...prev.projects,
+          {
+            id: pid,
+            title: input.title,
+            code: input.code,
+            medium: input.medium,
+            fps: input.fps,
+            aspectRatio: input.aspectRatio,
+            monthLabel: 'December 2026',
+            createdAt: ts,
+            updatedAt: ts,
+          },
+        ],
+        budgetAccounts: [
+          ...prev.budgetAccounts,
+          { id: acc1, projectId: pid, code: '1000', name: '1000 • Above-the-Line', group: 'Above-the-Line', updatedAt: ts },
+          { id: acc2, projectId: pid, code: '2000', name: '2000 • Production', group: 'Production', updatedAt: ts },
+          { id: acc3, projectId: pid, code: '3000', name: '3000 • Post-Production', group: 'Post-Production', updatedAt: ts },
+          { id: acc4, projectId: pid, code: '4000', name: '4000 • Contingency', group: 'Contingency', updatedAt: ts },
+        ],
+      }));
+    },
+    [mutateSnapshot]
+  );
+
+  const isSceneLockedByOther = useCallback(
+    (sceneId: UUID): SceneLock | null => {
+      if (!snapshot) return null;
+      const lock = snapshot.locks[sceneId];
+      if (!lock) return null;
+      if (new Date(lock.expiresAt).getTime() < Date.now()) return null;
+      if (lock.lockedByCrewId === snapshot.activeCrewId) return null;
+      return lock;
+    },
+    [snapshot]
+  );
+
+  const claimSceneLock = useCallback(
+    (sceneId: UUID): { ok: boolean; lock?: SceneLock } => {
+      if (!snapshot) return { ok: false };
+      const existing = snapshot.locks[sceneId];
+      const now = Date.now();
+      if (
+        existing &&
+        new Date(existing.expiresAt).getTime() > now &&
+        existing.lockedByCrewId !== snapshot.activeCrewId
+      ) {
+        return { ok: false, lock: existing };
+      }
+      const me = snapshot.crew.find((c) => c.id === snapshot.activeCrewId) ?? snapshot.crew[0];
+      const nextLock: SceneLock = {
+        sceneId,
+        lockedByCrewId: me.id,
+        lockedByName: me.name,
+        lockedAt: new Date(now).toISOString(),
+        expiresAt: new Date(now + 30 * 60 * 1000).toISOString(),
+      };
+      mutateSnapshot((prev) => ({
+        ...prev,
+        locks: { ...prev.locks, [sceneId]: nextLock },
+      }));
+      return { ok: true, lock: nextLock };
+    },
+    [snapshot, mutateSnapshot]
+  );
+
+  const releaseSceneLock = useCallback(
+    (sceneId: UUID) => {
+      mutateSnapshot((prev) => {
+        const nextLocks = { ...prev.locks };
+        delete nextLocks[sceneId];
+        return { ...prev, locks: nextLocks };
+      });
+    },
+    [mutateSnapshot]
+  );
+
+  const resetDemoData = useCallback(async () => {
+    const fresh = await syncAdapter.reset(createSeedWorkspace);
+    setSnapshot(fresh);
+  }, []);
+
+  const value = useMemo<WorkspaceContextValue>(() => {
+    const activeProject =
+      snapshot?.projects.find((p) => p.id === snapshot.activeProjectId) ?? snapshot?.projects[0] ?? null;
+    const activeCrew =
+      snapshot?.crew.find((c) => c.id === snapshot.activeCrewId) ?? snapshot?.crew[0] ?? null;
+    const pid = activeProject?.id;
+
+    return {
+      snapshot,
+      syncStatus,
+      activeProject,
+      activeCrew,
+      projectScenes: (snapshot?.scenes ?? []).filter((s) => s.projectId === pid),
+      projectRevisions: (snapshot?.revisions ?? [])
+        .filter((r) => r.projectId === pid)
+        .sort((a, b) => b.versionNumber - a.versionNumber),
+      projectBreakdowns: (snapshot?.breakdowns ?? []).filter((b) => b.projectId === pid),
+      projectTasks: (snapshot?.tasks ?? []).filter((t) => t.projectId === pid),
+      projectStoryboards: (snapshot?.storyboards ?? []).filter((f) => f.projectId === pid),
+      projectPoses: (snapshot?.savedPoses ?? []).filter((p) => p.projectId === pid),
+      projectBudgetAccounts: (snapshot?.budgetAccounts ?? []).filter((a) => a.projectId === pid),
+      projectBudgetLines: (snapshot?.budgetLines ?? []).filter((l) => l.projectId === pid),
+      setActiveCrew,
+      setActiveProject,
+      createProject,
+      mutateSnapshot,
+      claimSceneLock,
+      releaseSceneLock,
+      isSceneLockedByOther,
+      resetDemoData,
+    };
+  }, [
+    snapshot,
+    syncStatus,
+    setActiveCrew,
+    setActiveProject,
+    createProject,
+    mutateSnapshot,
+    claimSceneLock,
+    releaseSceneLock,
+    isSceneLockedByOther,
+    resetDemoData,
+  ]);
+
+  return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>;
+};
+
+export function useWorkspace(): WorkspaceContextValue {
+  const ctx = useContext(WorkspaceContext);
+  if (!ctx) throw new Error('useWorkspace must be used inside WorkspaceProvider');
+  return ctx;
+}

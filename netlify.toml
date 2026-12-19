@@ -1,7 +1,18 @@
 # Netlify config for Beckllen Creative
+# Build crew workspace app into /app while keeping public site at /
+[build]
+  publish = "."
+  command = "npm --prefix crew-app ci && npm --prefix crew-app run build"
+
 # RSS feed: /feed.xml is served by the function (dynamic) or static feed.xml
 [[redirects]]
   from = "/feed.xml"
   to = "/.netlify/functions/rss"
   status = 200
   force = true
+
+# Crew pre-production & production workspace SPA fallback
+[[redirects]]
+  from = "/app/*"
+  to = "/app/index.html"
+  status = 200

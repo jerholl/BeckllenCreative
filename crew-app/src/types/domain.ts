@@ -1,0 +1,226 @@
+export type UUID = string;
+
+export type Department =
+  | 'Direction'
+  | 'Stop-Motion'
+  | '3D / CG'
+  | 'Fabrication'
+  | 'Lighting / DP'
+  | 'Production'
+  | 'Post / Sound';
+
+export type TaskStatus = 'not-started' | 'in-progress' | 'done';
+
+export type ScheduleLaneId = 'week-1' | 'week-2' | 'week-3' | 'week-4';
+
+export type BreakdownCategory =
+  | 'Cast'
+  | 'Extras'
+  | 'Props'
+  | 'Wardrobe'
+  | 'SFX/VFX'
+  | 'Locations'
+  | 'Vehicles'
+  | 'Notes';
+
+export type AspectRatioMask = '16:9' | '1.85:1' | '2.39:1';
+
+export type BudgetGroup =
+  | 'Above-the-Line'
+  | 'Production'
+  | 'Post-Production'
+  | 'Contingency';
+
+export type SceneDiffStatus = 'new' | 'modified' | 'unchanged';
+
+export type JointKey =
+  | 'head'
+  | 'neck'
+  | 'pelvis'
+  | 'lShoulder'
+  | 'lElbow'
+  | 'lWrist'
+  | 'rShoulder'
+  | 'rElbow'
+  | 'rWrist'
+  | 'lHip'
+  | 'lKnee'
+  | 'lAnkle'
+  | 'rHip'
+  | 'rKnee'
+  | 'rAnkle';
+
+export type JointMap = Record<JointKey, { x: number; y: number }>;
+
+export interface CrewMember {
+  id: UUID;
+  name: string;
+  role: string;
+  department: Department;
+  color: string;
+  initials: string;
+  updatedAt: string;
+}
+
+export interface Project {
+  id: UUID;
+  title: string;
+  code: string;
+  medium: 'Stop-Motion' | '3D CG' | 'Hybrid';
+  fps: 12 | 24;
+  aspectRatio: AspectRatioMask;
+  monthLabel: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ScriptRevision {
+  id: UUID;
+  projectId: UUID;
+  versionNumber: number;
+  label: string;
+  fileName: string;
+  mediaKey: string | null;
+  pageCount: number;
+  notes: string;
+  uploadedBy: UUID;
+  uploadedAt: string;
+  updatedAt: string;
+}
+
+export interface Scene {
+  id: UUID;
+  projectId: UUID;
+  sceneNumber: string;
+  heading: string;
+  intExt: 'INT.' | 'EXT.' | 'INT./EXT.' | 'EST.';
+  location: string;
+  timeOfDay: string;
+  bodyText: string;
+  textHash: string;
+  diffStatus: SceneDiffStatus;
+  pageNumber: number;
+  revisionId: UUID | null;
+  scheduleLane: ScheduleLaneId;
+  scheduleOrder: number;
+  scheduledDate: string; // YYYY-MM-DD
+  status: TaskStatus;
+  assignedCrewIds: UUID[];
+  assignedRole: string;
+  estimatedShootHours: number;
+  updatedAt: string;
+}
+
+export interface SceneLock {
+  sceneId: UUID;
+  lockedByCrewId: UUID;
+  lockedByName: string;
+  lockedAt: string;
+  expiresAt: string;
+}
+
+export interface BreakdownItem {
+  id: UUID;
+  projectId: UUID;
+  sceneId: UUID;
+  category: BreakdownCategory;
+  label: string;
+  quantity: number;
+  notes: string;
+  selectedText?: string;
+  updatedAt: string;
+}
+
+export interface CrewTask {
+  id: UUID;
+  projectId: UUID;
+  sceneId: UUID | null;
+  title: string;
+  department: Department;
+  assigneeId: UUID | null;
+  dueDate: string; // YYYY-MM-DD
+  priority: 'low' | 'medium' | 'high';
+  completed: boolean;
+  updatedAt: string;
+}
+
+export interface MannequinFigure {
+  id: UUID;
+  label: string;
+  color: string;
+  wireframe: boolean;
+  joints: JointMap;
+}
+
+export interface SavedPose {
+  id: UUID;
+  projectId: UUID;
+  name: string;
+  joints: JointMap;
+  updatedAt: string;
+}
+
+export interface StoryboardFrame {
+  id: UUID;
+  projectId: UUID;
+  sceneId: UUID;
+  frameNumber: number;
+  aspectRatio: AspectRatioMask;
+  drawingDataUrl: string | null;
+  referenceMediaKey: string | null;
+  referenceOpacity: number;
+  referenceLocked: boolean;
+  camera: string;
+  lens: string;
+  movement: string;
+  notes: string;
+  durationSec: number;
+  showMannequins: boolean;
+  mannequins: MannequinFigure[];
+  updatedAt: string;
+}
+
+export interface BudgetAccount {
+  id: UUID;
+  projectId: UUID;
+  code: string;
+  name: string;
+  group: BudgetGroup;
+  updatedAt: string;
+}
+
+export interface BudgetLineItem {
+  id: UUID;
+  projectId: UUID;
+  accountId: UUID;
+  code: string;
+  description: string;
+  units: number;
+  unitType: string;
+  rate: number;
+  otHours: number;
+  otMultiplier: number;
+  fringePct: number;
+  actualAmount: number;
+  linkedBreakdownCategory: BreakdownCategory | null;
+  notes: string;
+  updatedAt: string;
+}
+
+export interface WorkspaceSnapshot {
+  schemaVersion: number;
+  updatedAt: string;
+  activeProjectId: UUID;
+  activeCrewId: UUID;
+  crew: CrewMember[];
+  projects: Project[];
+  revisions: ScriptRevision[];
+  scenes: Scene[];
+  locks: Record<UUID, SceneLock>;
+  breakdowns: BreakdownItem[];
+  tasks: CrewTask[];
+  storyboards: StoryboardFrame[];
+  savedPoses: SavedPose[];
+  budgetAccounts: BudgetAccount[];
+  budgetLines: BudgetLineItem[];
+}
