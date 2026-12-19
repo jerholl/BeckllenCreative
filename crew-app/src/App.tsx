@@ -4,24 +4,26 @@ import {
   CheckSquare,
   Clapperboard,
   DollarSign,
-  ExternalLink,
   FileText,
   Film,
   Layers,
   Plus,
   RotateCcw,
+  Sparkles,
 } from 'lucide-react';
 import { BreakdownModule } from './components/BreakdownModule';
 import { BudgetModule } from './components/BudgetModule';
 import { ScheduleModule } from './components/ScheduleModule';
 import { ScreenplayModule } from './components/ScreenplayModule';
 import { StoryboardModule } from './components/StoryboardModule';
+import { StudioHomeView } from './components/StudioHomeView';
 import { TodoModule } from './components/TodoModule';
 import { useWorkspace, WorkspaceProvider } from './context/WorkspaceContext';
 
-type TabKey = 'schedule' | 'todos' | 'screenplay' | 'breakdown' | 'storyboard' | 'budget';
+type TabKey = 'home' | 'schedule' | 'todos' | 'screenplay' | 'breakdown' | 'storyboard' | 'budget';
 
 const TABS: Array<{ key: TabKey; label: string; icon: React.ReactNode }> = [
+  { key: 'home', label: 'Studio Showcase', icon: <Sparkles size={16} /> },
   { key: 'schedule', label: 'Schedule & Rotation', icon: <CalendarClock size={16} /> },
   { key: 'todos', label: 'Crew To-Do List', icon: <CheckSquare size={16} /> },
   { key: 'screenplay', label: 'Screenplay PDFs', icon: <FileText size={16} /> },
@@ -30,10 +32,10 @@ const TABS: Array<{ key: TabKey; label: string; icon: React.ReactNode }> = [
   { key: 'budget', label: 'Movie Magic Budget', icon: <DollarSign size={16} /> },
 ];
 
-function getInitialTabFromPath(): TabKey {
-  const path = window.location.pathname.replace(/^\/app\/?/, '').split('/')[0] as TabKey;
-  if (TABS.some((t) => t.key === path)) return path;
-  return 'schedule';
+function getInitialTabFromHash(): TabKey {
+  const hash = window.location.hash.replace(/^#\/?/, '').split('/')[0] as TabKey;
+  if (TABS.some((t) => t.key === hash)) return hash;
+  return 'home';
 }
 
 const WorkspaceShell: React.FC = () => {
@@ -48,23 +50,24 @@ const WorkspaceShell: React.FC = () => {
     resetDemoData,
   } = useWorkspace();
 
-  const [activeTab, setActiveTab] = useState<TabKey>(getInitialTabFromPath);
+  const [activeTab, setActiveTab] = useState<TabKey>(getInitialTabFromHash);
   const [showNewProj, setShowNewProj] = useState(false);
   const [newProjTitle, setNewProjTitle] = useState('');
   const [newProjCode, setNewProjCode] = useState('BC-015');
 
   useEffect(() => {
-    const onPop = () => setActiveTab(getInitialTabFromPath());
-    window.addEventListener('popstate', onPop);
-    return () => window.removeEventListener('popstate', onPop);
+    const onHash = () => setActiveTab(getInitialTabFromHash());
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
   }, []);
 
   function navigateTab(tab: TabKey) {
     setActiveTab(tab);
-    const target = `/app/${tab}`;
-    if (window.location.pathname !== target) {
-      window.history.pushState(null, '', target);
+    const nextHash = tab === 'home' ? '#/' : `#/${tab}`;
+    if (window.location.hash !== nextHash) {
+      window.location.hash = nextHash;
     }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   function handleCreateProject(e: React.FormEvent) {
@@ -84,7 +87,7 @@ const WorkspaceShell: React.FC = () => {
   if (!snapshot || !activeProject || !activeCrew) {
     return (
       <div style={{ padding: 48, fontFamily: 'var(--font-mono)', color: 'var(--muted)' }}>
-        Initializing Beckllen Crew Workspace…
+        Loading Beckllen Creative Studio…
       </div>
     );
   }
@@ -92,18 +95,22 @@ const WorkspaceShell: React.FC = () => {
   return (
     <div className="studio-shell">
       <aside className="studio-sidebar">
-        <div className="brand-header">
+        <div
+          className="brand-header"
+          style={{ cursor: 'pointer' }}
+          onClick={() => navigateTab('home')}
+        >
           <div className="brand-badge">
             <Film size={18} />
           </div>
           <div>
-            <strong>Beckllen Crew</strong>
-            <small>Pre-Prod &amp; Stage</small>
+            <strong>Beckllen Creative</strong>
+            <small>3D &amp; Stop-Motion</small>
           </div>
         </div>
 
         <div>
-          <div className="nav-section-label">Production Modules</div>
+          <div className="nav-section-label">Studio &amp; Pre-Production</div>
           <nav className="sidebar-nav" aria-label="Workspace modules">
             {TABS.map((tab) => (
               <button
@@ -120,9 +127,6 @@ const WorkspaceShell: React.FC = () => {
         </div>
 
         <div className="sidebar-footer">
-          <a href="/" className="public-site-link">
-            <ExternalLink size={14} /> Public Studio Site (/)
-          </a>
           <button
             type="button"
             className="btn-ghost-sm"
@@ -197,6 +201,7 @@ const WorkspaceShell: React.FC = () => {
         </header>
 
         <main className="studio-content">
+          {activeTab === 'home' && <StudioHomeView onOpenTool={(t) => navigateTab(t)} />}
           {activeTab === 'schedule' && <ScheduleModule />}
           {activeTab === 'todos' && <TodoModule />}
           {activeTab === 'screenplay' && <ScreenplayModule />}

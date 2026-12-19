@@ -1,5 +1,2 @@
-# Crew workspace SPA fallback under /app
-/app/* /app/index.html 200
-
-# Remove .html extension on public marketing pages
+# Remove .html extension
 /*.html /:splat 301

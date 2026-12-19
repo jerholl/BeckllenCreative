@@ -3,10 +3,12 @@ import react from '@vitejs/plugin-react';
 
 export default defineConfig({
   plugins: [react()],
-  base: '/app/',
+  base: '/',
+  publicDir: false,
   build: {
-    outDir: '../app',
-    emptyOutDir: true,
-    chunkSizeWarningLimit: 1200
-  }
+    outDir: '..',
+    emptyOutDir: false,
+    assetsDir: 'studio-bundle',
+    chunkSizeWarningLimit: 1200,
+  },
 });

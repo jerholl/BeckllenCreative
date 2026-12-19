@@ -1,5 +1,5 @@
 # Netlify config for Beckllen Creative
-# Build crew workspace app into /app while keeping public site at /
+# Build unified studio + crew workspace into root while preserving assets and functions
 [build]
   publish = "."
   command = "npm --prefix crew-app ci && npm --prefix crew-app run build"
@@ -10,9 +10,3 @@
   to = "/.netlify/functions/rss"
   status = 200
   force = true
-
-# Crew pre-production & production workspace SPA fallback
-[[redirects]]
-  from = "/app/*"
-  to = "/app/index.html"
-  status = 200
