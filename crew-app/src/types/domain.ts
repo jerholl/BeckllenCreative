@@ -28,6 +28,34 @@ export type BreakdownCategory =
 
 export type AspectRatioMask = '16:9' | '1.85:1' | '2.39:1';
 
+export type ClipartBackgroundId =
+  | 'none'
+  | 'alley'
+  | 'forest'
+  | 'harbor'
+  | 'interior'
+  | 'desert';
+
+export type ClipartPropKind =
+  | 'tree'
+  | 'building'
+  | 'car'
+  | 'lamp'
+  | 'table'
+  | 'camera'
+  | 'arch'
+  | 'moon';
+
+export interface ClipartProp {
+  id: UUID;
+  kind: ClipartPropKind;
+  label: string;
+  x: number; // normalized 0..1
+  y: number; // normalized 0..1
+  scale: number; // 0.5..2.4
+  flipX?: boolean;
+}
+
 export type BudgetGroup =
   | 'Above-the-Line'
   | 'Production'
@@ -175,6 +203,10 @@ export interface StoryboardFrame {
   referenceLocked: boolean;
   camera: string;
   lens: string;
+  lensMm?: number;
+  cameraZoom?: number;
+  backgroundPreset?: ClipartBackgroundId;
+  clipartProps?: ClipartProp[];
   movement: string;
   notes: string;
   durationSec: number;

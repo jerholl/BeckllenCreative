@@ -2,14 +2,17 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BookmarkPlus,
   Brush,
+  Camera,
   Copy,
   Eraser,
   Eye,
   EyeOff,
+  FlipHorizontal2,
   ImagePlus,
   Move,
   Plus,
   Redo2,
+  Shapes,
   Trash2,
   Undo2,
   UserPlus,
@@ -18,6 +21,9 @@ import { useWorkspace } from '../context/WorkspaceContext';
 import { mediaStorage } from '../services/mediaStorage';
 import {
   AspectRatioMask,
+  ClipartBackgroundId,
+  ClipartProp,
+  ClipartPropKind,
   JointKey,
   MannequinFigure,
   StoryboardFrame,
@@ -30,6 +36,17 @@ import {
   drawMannequin,
   JOINT_KEYS,
 } from '../utils/mannequin';
+import {
+  CLIPART_BACKGROUNDS,
+  CLIPART_PROP_CATALOG,
+  createClipartProp,
+  describeLens,
+  drawClipartBackground,
+  drawClipartProp,
+  lensMmToOpticalScale,
+  parseLensMm,
+  PRIME_LENSES_MM,
+} from '../utils/storyboardClipart';
 
 const CANVAS_W = 960;
 const CANVAS_H = 540;
@@ -58,7 +75,7 @@ export const StoryboardModule: React.FC = () => {
   const [selectedSceneId, setSelectedSceneId] = useState<UUID | null>(null);
   const [selectedFrameId, setSelectedFrameId] = useState<UUID | null>(null);
 
-  const [mode, setMode] = useState<'draw' | 'erase' | 'pose'>('draw');
+  const [mode, setMode] = useState<'draw' | 'erase' | 'pose' | 'props'>('draw');
   const [poseDragWhole, setPoseDragWhole] = useState(false);
   const [brushColor, setBrushColor] = useState('#f6f2ea');
   const [brushSize, setBrushSize] = useState(4);
@@ -70,9 +87,13 @@ export const StoryboardModule: React.FC = () => {
   const [draggingJoint, setDraggingJoint] = useState<{ figureId: UUID; joint: JointKey } | null>(null);
   const [wholeDragStart, setWholeDragStart] = useState<{ figureId: UUID; x: number; y: number } | null>(null);
 
+  const [selectedPropId, setSelectedPropId] = useState<UUID | null>(null);
+  const [draggingPropId, setDraggingPropId] = useState<UUID | null>(null);
+
   const [poseName, setPoseName] = useState('');
   const [refImageEl, setRefImageEl] = useState<HTMLImageElement | null>(null);
 
+  const bgCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const drawCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const overlayCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const isDrawingRef = useRef(false);
@@ -94,11 +115,19 @@ export const StoryboardModule: React.FC = () => {
 
   const sceneLockedByOther = activeScene ? isSceneLockedByOther(activeScene.id) : null;
 
+  const currentLensMm = activeFrame?.lensMm ?? parseLensMm(activeFrame?.lens);
+  const currentZoomMultiplier = activeFrame?.cameraZoom ?? 1.0;
+  const effectiveZoom = Number((lensMmToOpticalScale(currentLensMm) * currentZoomMultiplier).toFixed(3));
+  const currentBgPreset: ClipartBackgroundId = activeFrame?.backgroundPreset ?? 'none';
+  const currentProps: ClipartProp[] = activeFrame?.clipartProps ?? [];
+  const selectedProp = currentProps.find((p) => p.id === selectedPropId) ?? null;
+
   // Reset undo/redo and restore drawing layer when frame changes
   useEffect(() => {
     setUndoStack([]);
     setRedoStack([]);
     setSelectedFigureId(activeFrame?.mannequins[0]?.id ?? null);
+    setSelectedPropId(activeFrame?.clipartProps?.[0]?.id ?? null);
 
     const canvas = drawCanvasRef.current;
     if (!canvas) return;
@@ -141,16 +170,21 @@ export const StoryboardModule: React.FC = () => {
     };
   }, [activeFrame?.id, activeFrame?.referenceMediaKey]);
 
-  // Render overlay canvas (reference image, mannequins, and aspect ratio mask)
+  // Layer 1: Background clipart preset + reference image (optical zoom applied)
   useEffect(() => {
-    const canvas = overlayCanvasRef.current;
+    const canvas = bgCanvasRef.current;
     if (!canvas || !activeFrame) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
     ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+    ctx.save();
+    ctx.translate(CANVAS_W / 2, CANVAS_H / 2);
+    ctx.scale(effectiveZoom, effectiveZoom);
+    ctx.translate(-CANVAS_W / 2, -CANVAS_H / 2);
 
-    // 1. Reference tracing image
+    drawClipartBackground(ctx, currentBgPreset, CANVAS_W, CANVAS_H);
+
     if (refImageEl) {
       ctx.save();
       ctx.globalAlpha = activeFrame.referenceOpacity;
@@ -161,14 +195,43 @@ export const StoryboardModule: React.FC = () => {
       ctx.restore();
     }
 
-    // 2. Mannequin figures
+    ctx.restore();
+  }, [activeFrame, currentBgPreset, refImageEl, effectiveZoom]);
+
+  // Layer 3: Clipart props + poseable mannequins + cinema gate mask & lens HUD
+  useEffect(() => {
+    const canvas = overlayCanvasRef.current;
+    if (!canvas || !activeFrame) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+
+    // Zoomed scene elements (clipart props + mannequins)
+    ctx.save();
+    ctx.translate(CANVAS_W / 2, CANVAS_H / 2);
+    ctx.scale(effectiveZoom, effectiveZoom);
+    ctx.translate(-CANVAS_W / 2, -CANVAS_H / 2);
+
+    for (const prop of currentProps) {
+      drawClipartProp(
+        ctx,
+        prop,
+        CANVAS_W,
+        CANVAS_H,
+        mode === 'props' && prop.id === selectedPropId
+      );
+    }
+
     if (activeFrame.showMannequins) {
       for (const fig of activeFrame.mannequins) {
         drawMannequin(ctx, fig, CANVAS_W, CANVAS_H, draggingJoint, mode === 'pose');
       }
     }
 
-    // 3. Aspect ratio cinema mask
+    ctx.restore();
+
+    // Aspect ratio cinema mask (fixed to frame gate)
     const { barH, label } = computeMaskBars(activeFrame.aspectRatio, CANVAS_W, CANVAS_H);
     if (barH > 0) {
       ctx.fillStyle = 'rgba(7, 6, 10, 0.78)';
@@ -178,11 +241,25 @@ export const StoryboardModule: React.FC = () => {
       ctx.lineWidth = 1;
       ctx.strokeRect(0, barH, CANVAS_W, CANVAS_H - barH * 2);
     }
+
+    // Viewfinder HUD showing gate + lens + zoom
     ctx.font = '600 11px "JetBrains Mono", monospace';
-    ctx.fillStyle = 'rgba(246, 242, 234, 0.7)';
+    ctx.fillStyle = 'rgba(246, 242, 234, 0.8)';
     ctx.textAlign = 'right';
-    ctx.fillText(`GATE ${label}`, CANVAS_W - 14, Math.max(16, barH - 6));
-  }, [activeFrame, refImageEl, draggingJoint, mode]);
+    ctx.fillText(
+      `GATE ${label} • ${currentLensMm}MM (${effectiveZoom.toFixed(2)}x)`,
+      CANVAS_W - 14,
+      Math.max(16, barH - 6)
+    );
+  }, [
+    activeFrame,
+    currentProps,
+    selectedPropId,
+    draggingJoint,
+    mode,
+    effectiveZoom,
+    currentLensMm,
+  ]);
 
   if (!activeProject || !activeScene) return null;
 
@@ -205,6 +282,7 @@ export const StoryboardModule: React.FC = () => {
           ...duplicateFrom,
           id,
           frameNumber: nextNum,
+          clipartProps: (duplicateFrom.clipartProps ?? []).map((p) => ({ ...p, id: newUuid() })),
           mannequins: duplicateFrom.mannequins.map((m) => ({
             ...m,
             id: newUuid(),
@@ -222,8 +300,12 @@ export const StoryboardModule: React.FC = () => {
           referenceMediaKey: null,
           referenceOpacity: 0.35,
           referenceLocked: false,
-          camera: 'Cam A',
-          lens: '35mm',
+          camera: 'A-Cam',
+          lens: '35mm Standard',
+          lensMm: 35,
+          cameraZoom: 1,
+          backgroundPreset: 'none',
+          clipartProps: [],
           movement: 'Static',
           notes: '',
           durationSec: 3,
@@ -253,6 +335,13 @@ export const StoryboardModule: React.FC = () => {
     return {
       x: ((e.clientX - rect.left) / rect.width) * CANVAS_W,
       y: ((e.clientY - rect.top) / rect.height) * CANVAS_H,
+    };
+  }
+
+  function toSceneSpace(pt: { x: number; y: number }): { x: number; y: number } {
+    return {
+      x: (pt.x - CANVAS_W / 2) / effectiveZoom + CANVAS_W / 2,
+      y: (pt.y - CANVAS_H / 2) / effectiveZoom + CANVAS_H / 2,
     };
   }
 
@@ -316,17 +405,40 @@ export const StoryboardModule: React.FC = () => {
 
   function onPointerDown(e: React.PointerEvent<HTMLCanvasElement>) {
     if (!activeFrame || sceneLockedByOther) return;
-    const { x, y } = getCanvasCoords(e);
+    const rawPt = getCanvasCoords(e);
     e.currentTarget.setPointerCapture(e.pointerId);
 
+    if (mode === 'props') {
+      const scenePt = toSceneSpace(rawPt);
+      let bestDist = 64;
+      let hitId: UUID | null = null;
+      for (const prop of currentProps) {
+        const px = prop.x * CANVAS_W;
+        const py = prop.y * CANVAS_H;
+        const d = Math.hypot(px - scenePt.x, py - scenePt.y);
+        if (d < bestDist * prop.scale) {
+          bestDist = d;
+          hitId = prop.id;
+        }
+      }
+      if (hitId) {
+        setSelectedPropId(hitId);
+        setDraggingPropId(hitId);
+      } else {
+        setSelectedPropId(null);
+      }
+      return;
+    }
+
     if (mode === 'pose' && activeFrame.showMannequins) {
-      let bestDist = 26;
+      const scenePt = toSceneSpace(rawPt);
+      let bestDist = 26 / effectiveZoom;
       let hit: { figureId: UUID; joint: JointKey } | null = null;
       for (const fig of activeFrame.mannequins) {
         for (const key of JOINT_KEYS) {
           const jx = fig.joints[key].x * CANVAS_W;
           const jy = fig.joints[key].y * CANVAS_H;
-          const d = Math.hypot(jx - x, jy - y);
+          const d = Math.hypot(jx - scenePt.x, jy - scenePt.y);
           if (d < bestDist) {
             bestDist = d;
             hit = { figureId: fig.id, joint: key };
@@ -336,7 +448,7 @@ export const StoryboardModule: React.FC = () => {
       if (hit) {
         setSelectedFigureId(hit.figureId);
         if (poseDragWhole) {
-          setWholeDragStart({ figureId: hit.figureId, x, y });
+          setWholeDragStart({ figureId: hit.figureId, x: scenePt.x, y: scenePt.y });
         } else {
           setDraggingJoint(hit);
         }
@@ -347,14 +459,14 @@ export const StoryboardModule: React.FC = () => {
     if (mode === 'draw' || mode === 'erase') {
       pushUndoSnapshot();
       isDrawingRef.current = true;
-      lastPtRef.current = { x, y };
+      lastPtRef.current = rawPt;
       const ctx = drawCanvasRef.current?.getContext('2d');
       if (ctx) {
         ctx.save();
         ctx.globalCompositeOperation = mode === 'erase' ? 'destination-out' : 'source-over';
         ctx.fillStyle = brushColor;
         ctx.beginPath();
-        ctx.arc(x, y, brushSize / 2, 0, Math.PI * 2);
+        ctx.arc(rawPt.x, rawPt.y, brushSize / 2, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
       }
@@ -363,12 +475,23 @@ export const StoryboardModule: React.FC = () => {
 
   function onPointerMove(e: React.PointerEvent<HTMLCanvasElement>) {
     if (!activeFrame) return;
-    const { x, y } = getCanvasCoords(e);
+    const rawPt = getCanvasCoords(e);
+
+    if (mode === 'props' && draggingPropId) {
+      const scenePt = toSceneSpace(rawPt);
+      const nx = Number(Math.min(0.96, Math.max(0.04, scenePt.x / CANVAS_W)).toFixed(4));
+      const ny = Number(Math.min(0.96, Math.max(0.04, scenePt.y / CANVAS_H)).toFixed(4));
+      updateFrame(activeFrame.id, {
+        clipartProps: currentProps.map((p) => (p.id === draggingPropId ? { ...p, x: nx, y: ny } : p)),
+      });
+      return;
+    }
 
     if (mode === 'pose') {
+      const scenePt = toSceneSpace(rawPt);
       if (draggingJoint) {
-        const nx = Math.min(0.98, Math.max(0.02, x / CANVAS_W));
-        const ny = Math.min(0.98, Math.max(0.02, y / CANVAS_H));
+        const nx = Math.min(0.98, Math.max(0.02, scenePt.x / CANVAS_W));
+        const ny = Math.min(0.98, Math.max(0.02, scenePt.y / CANVAS_H));
         const nextFigs = activeFrame.mannequins.map((f) =>
           f.id === draggingJoint.figureId
             ? {
@@ -382,8 +505,8 @@ export const StoryboardModule: React.FC = () => {
         );
         updateFrame(activeFrame.id, { mannequins: nextFigs });
       } else if (wholeDragStart) {
-        const dx = (x - wholeDragStart.x) / CANVAS_W;
-        const dy = (y - wholeDragStart.y) / CANVAS_H;
+        const dx = (scenePt.x - wholeDragStart.x) / CANVAS_W;
+        const dy = (scenePt.y - wholeDragStart.y) / CANVAS_H;
         const nextFigs = activeFrame.mannequins.map((f) => {
           if (f.id !== wholeDragStart.figureId) return f;
           const shifted = cloneJoints(f.joints);
@@ -395,7 +518,7 @@ export const StoryboardModule: React.FC = () => {
           }
           return { ...f, joints: shifted };
         });
-        setWholeDragStart({ figureId: wholeDragStart.figureId, x, y });
+        setWholeDragStart({ figureId: wholeDragStart.figureId, x: scenePt.x, y: scenePt.y });
         updateFrame(activeFrame.id, { mannequins: nextFigs });
       }
       return;
@@ -412,11 +535,11 @@ export const StoryboardModule: React.FC = () => {
         ctx.lineJoin = 'round';
         ctx.beginPath();
         ctx.moveTo(lastPtRef.current.x, lastPtRef.current.y);
-        ctx.lineTo(x, y);
+        ctx.lineTo(rawPt.x, rawPt.y);
         ctx.stroke();
         ctx.restore();
       }
-      lastPtRef.current = { x, y };
+      lastPtRef.current = rawPt;
     }
   }
 
@@ -428,6 +551,7 @@ export const StoryboardModule: React.FC = () => {
     }
     setDraggingJoint(null);
     setWholeDragStart(null);
+    setDraggingPropId(null);
   }
 
   async function handleReferenceUpload(e: React.ChangeEvent<HTMLInputElement>) {
@@ -445,9 +569,43 @@ export const StoryboardModule: React.FC = () => {
     updateFrame(activeFrame.id, { referenceMediaKey: key });
   }
 
+  function handleSetLensMm(mm: number) {
+    if (!activeFrame || sceneLockedByOther) return;
+    updateFrame(activeFrame.id, {
+      lensMm: mm,
+      lens: describeLens(mm),
+    });
+  }
+
+  function handleAddClipartProp(kind: ClipartPropKind) {
+    if (!activeFrame || sceneLockedByOther) return;
+    const offset = (currentProps.length % 5) * 0.08 - 0.16;
+    const prop = createClipartProp(kind, 0.5 + offset, kind === 'moon' ? 0.22 : 0.6);
+    updateFrame(activeFrame.id, {
+      clipartProps: [...currentProps, prop],
+    });
+    setSelectedPropId(prop.id);
+    setMode('props');
+  }
+
+  function updateSelectedProp(patch: Partial<ClipartProp>) {
+    if (!activeFrame || !selectedPropId || sceneLockedByOther) return;
+    updateFrame(activeFrame.id, {
+      clipartProps: currentProps.map((p) => (p.id === selectedPropId ? { ...p, ...patch } : p)),
+    });
+  }
+
+  function deleteProp(propId: UUID) {
+    if (!activeFrame || sceneLockedByOther) return;
+    updateFrame(activeFrame.id, {
+      clipartProps: currentProps.filter((p) => p.id !== propId),
+    });
+    if (selectedPropId === propId) setSelectedPropId(null);
+  }
+
   function addMannequinToFrame() {
     if (!activeFrame || sceneLockedByOther) return;
-    const labels = ['Figure A', 'Figure B', 'Figure C', 'Puppet D'];
+    const labels = ['Figure A', 'Figure B', 'Figure C', 'Actor / Puppet D'];
     const colors = ['#38e8c6', '#ff6b35', '#ffd166', '#c084fc'];
     const idx = activeFrame.mannequins.length;
     const fig = createMannequinFigure(
@@ -523,7 +681,7 @@ export const StoryboardModule: React.FC = () => {
           <div>
             <h2>Storyboard Studio &amp; Poseable Mannequins</h2>
             <p className="muted-sm">
-              Draw multi-frame boards per scene with aspect masks, reference tracing, undo/redo, and articulated mannequin figures with reusable saved poses.
+              Draw multi-frame boards, dial in focal length &amp; zoom (12–135mm), drop clipart backdrops &amp; props, trace references, and pose articulated mannequins.
             </p>
           </div>
           <div className="scene-pill-row" style={{ margin: 0 }}>
@@ -553,7 +711,7 @@ export const StoryboardModule: React.FC = () => {
               onClick={() => setSelectedFrameId(f.id)}
             >
               <span>Frame {f.frameNumber}</span>
-              <small>{f.aspectRatio} • {f.durationSec}s</small>
+              <small>{f.aspectRatio} • {f.lensMm ?? parseLensMm(f.lens)}mm • {f.durationSec}s</small>
             </button>
           ))}
           <button
@@ -591,7 +749,7 @@ export const StoryboardModule: React.FC = () => {
 
       {activeFrame ? (
         <div className="storyboard-layout">
-          {/* Canvas & Tools */}
+          {/* Canvas & Lens / Clipart Controls */}
           <div className="panel-card">
             <div className="sb-toolbar">
               <div className="segmented">
@@ -603,6 +761,9 @@ export const StoryboardModule: React.FC = () => {
                 </button>
                 <button type="button" className={mode === 'pose' ? 'active' : ''} onClick={() => setMode('pose')}>
                   <Move size={14} /> Pose Mannequin
+                </button>
+                <button type="button" className={mode === 'props' ? 'active' : ''} onClick={() => setMode('props')}>
+                  <Shapes size={14} /> Clipart Props
                 </button>
               </div>
 
@@ -655,6 +816,12 @@ export const StoryboardModule: React.FC = () => {
 
             <div className="sb-stage-wrap">
               <canvas
+                ref={bgCanvasRef}
+                width={CANVAS_W}
+                height={CANVAS_H}
+                className="sb-canvas-layer"
+              />
+              <canvas
                 ref={drawCanvasRef}
                 width={CANVAS_W}
                 height={CANVAS_H}
@@ -665,12 +832,64 @@ export const StoryboardModule: React.FC = () => {
                 width={CANVAS_W}
                 height={CANVAS_H}
                 className="sb-canvas-layer sb-overlay-interact"
-                style={{ cursor: mode === 'pose' ? 'grab' : 'crosshair' }}
+                style={{ cursor: mode === 'pose' || mode === 'props' ? 'grab' : 'crosshair' }}
                 onPointerDown={onPointerDown}
                 onPointerMove={onPointerMove}
                 onPointerUp={onPointerUp}
                 onPointerCancel={onPointerUp}
               />
+            </div>
+
+            {/* Lens Picker & Zoom Sliders */}
+            <div className="lens-control-panel">
+              <div className="lens-control-row">
+                <div className="inline-controls">
+                  <Camera size={14} style={{ color: 'var(--accent)' }} />
+                  <span className="mono-sm">Prime Lens:</span>
+                  {PRIME_LENSES_MM.map((mm) => (
+                    <button
+                      key={mm}
+                      type="button"
+                      className={`revision-pill ${currentLensMm === mm ? 'active' : ''}`}
+                      onClick={() => handleSetLensMm(mm)}
+                    >
+                      {mm}mm
+                    </button>
+                  ))}
+                </div>
+                <span className="mono-badge" style={{ color: 'var(--teal)' }}>
+                  {currentLensMm}mm • {effectiveZoom.toFixed(2)}x FOV
+                </span>
+              </div>
+
+              <div className="lens-sliders-grid">
+                <label className="slider-field">
+                  <span className="mono-sm">Focal Length ({currentLensMm}mm)</span>
+                  <input
+                    type="range"
+                    min={12}
+                    max={135}
+                    step={1}
+                    value={currentLensMm}
+                    disabled={Boolean(sceneLockedByOther)}
+                    onChange={(e) => handleSetLensMm(Number(e.target.value))}
+                  />
+                </label>
+                <label className="slider-field">
+                  <span className="mono-sm">Zoom Trim ({currentZoomMultiplier.toFixed(2)}x)</span>
+                  <input
+                    type="range"
+                    min={0.65}
+                    max={2.0}
+                    step={0.05}
+                    value={currentZoomMultiplier}
+                    disabled={Boolean(sceneLockedByOther)}
+                    onChange={(e) =>
+                      updateFrame(activeFrame.id, { cameraZoom: Number(e.target.value) })
+                    }
+                  />
+                </label>
+              </div>
             </div>
 
             <div className="sb-bottom-bar">
@@ -719,8 +938,76 @@ export const StoryboardModule: React.FC = () => {
             </div>
           </div>
 
-          {/* Right Sidebar: Mannequins, Saved Poses & Shot Metadata */}
+          {/* Right Sidebar: Clipart Backgrounds/Props, Mannequins, Saved Poses & Shot Metadata */}
           <div className="panel-card">
+            <h3>Clipart Scene Backgrounds</h3>
+            <div className="pose-pills" style={{ marginTop: 10, marginBottom: 14 }}>
+              {CLIPART_BACKGROUNDS.map((bg) => (
+                <button
+                  key={bg.id}
+                  type="button"
+                  className={`revision-pill ${currentBgPreset === bg.id ? 'active' : ''}`}
+                  disabled={Boolean(sceneLockedByOther)}
+                  onClick={() => updateFrame(activeFrame.id, { backgroundPreset: bg.id })}
+                >
+                  <span>{bg.label}</span>
+                  <small>{bg.tag}</small>
+                </button>
+              ))}
+            </div>
+
+            <h3>Add Clipart Props ({currentProps.length})</h3>
+            <div className="pose-pills" style={{ marginTop: 10 }}>
+              {CLIPART_PROP_CATALOG.map((item) => (
+                <button
+                  key={item.kind}
+                  type="button"
+                  className="btn-ghost-sm"
+                  disabled={Boolean(sceneLockedByOther)}
+                  onClick={() => handleAddClipartProp(item.kind)}
+                >
+                  + {item.label}
+                </button>
+              ))}
+            </div>
+
+            {selectedProp && (
+              <div className="prop-inspector-box">
+                <div className="panel-header-row" style={{ marginBottom: 8 }}>
+                  <span className="mono-sm">Selected: <strong>{selectedProp.label}</strong></span>
+                  <div className="inline-controls">
+                    <button
+                      type="button"
+                      className="icon-btn"
+                      onClick={() => updateSelectedProp({ flipX: !selectedProp.flipX })}
+                    >
+                      <FlipHorizontal2 size={12} /> Flip
+                    </button>
+                    <button
+                      type="button"
+                      className="icon-btn"
+                      onClick={() => deleteProp(selectedProp.id)}
+                    >
+                      <Trash2 size={12} /> Remove
+                    </button>
+                  </div>
+                </div>
+                <label className="slider-field">
+                  <span className="mono-sm">Prop Scale ({selectedProp.scale.toFixed(2)}x)</span>
+                  <input
+                    type="range"
+                    min={0.5}
+                    max={2.4}
+                    step={0.05}
+                    value={selectedProp.scale}
+                    onChange={(e) => updateSelectedProp({ scale: Number(e.target.value) })}
+                  />
+                </label>
+              </div>
+            )}
+
+            <hr className="divider-line" />
+
             <div className="panel-header-row">
               <h3>Mannequin Layer</h3>
               <button
@@ -811,7 +1098,7 @@ export const StoryboardModule: React.FC = () => {
                 />
               </label>
               <label className="block-label">
-                <span>Lens</span>
+                <span>Lens Label</span>
                 <input
                   value={activeFrame.lens}
                   disabled={Boolean(sceneLockedByOther)}
