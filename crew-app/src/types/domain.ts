@@ -300,6 +300,41 @@ export interface BudgetLineItem {
   updatedAt: string;
 }
 
+export interface ActiveTimeSprint {
+  id: UUID;
+  crewId: UUID;
+  date: string; // YYYY-MM-DD
+  targetMinutes: 30 | 60;
+  startedAt: string; // ISO timestamp
+  projectId: UUID | null;
+  production?: string;
+  notes?: string;
+}
+
+export interface TimeSprintEntry {
+  id: UUID;
+  crewId: UUID;
+  date: string; // YYYY-MM-DD
+  targetMinutes: 30 | 60;
+  actualSeconds: number;
+  varianceSeconds: number; // actualSeconds - targetMinutes * 60 (<0 under, >0 over)
+  accomplishment: string;
+  projectId: UUID | null;
+  production?: string;
+  startedAt: string;
+  endedAt: string;
+  updatedAt: string;
+}
+
+export interface DailyNoteEntry {
+  id: UUID;
+  date: string; // YYYY-MM-DD
+  crewId: UUID | null;
+  text: string;
+  done: boolean;
+  updatedAt: string;
+}
+
 export interface WorkspaceSnapshot {
   schemaVersion: number;
   updatedAt: string;
@@ -321,4 +356,7 @@ export interface WorkspaceSnapshot {
   savedPoses: SavedPose[];
   budgetAccounts: BudgetAccount[];
   budgetLines: BudgetLineItem[];
+  activeSprint?: ActiveTimeSprint | null;
+  timeSprints?: TimeSprintEntry[];
+  dailyNotes?: DailyNoteEntry[];
 }

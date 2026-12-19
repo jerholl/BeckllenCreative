@@ -193,7 +193,7 @@ const JOURNAL_STORIES: JournalArticle[] = [
 ];
 
 interface StudioHomeViewProps {
-  onOpenTool: (tab: 'schedule' | 'todos' | 'screenplay' | 'breakdown' | 'storyboard' | 'budget') => void;
+  onOpenTool: (tab: 'schedule' | 'todos' | 'screenplay' | 'breakdown' | 'storyboard' | 'budget' | 'sprints') => void;
 }
 
 export const StudioHomeView: React.FC<StudioHomeViewProps> = ({ onOpenTool }) => {
@@ -453,6 +453,11 @@ export const StudioHomeView: React.FC<StudioHomeViewProps> = ({ onOpenTool }) =>
             <span className="mono-badge">06 • Budget</span>
             <strong>Movie Magic-Style Budgeting</strong>
             <small>Account codes, OT/fringe, variance &amp; breakdown links</small>
+          </button>
+          <button type="button" className="tool-launch-card" onClick={() => onOpenTool('sprints')}>
+            <span className="mono-badge">07 • Time Sprint</span>
+            <strong>Monthly Time Sprint &amp; Daily Log</strong>
+            <small>30m / 1h sprint timer, under/over tracking &amp; daily accomplishments</small>
           </button>
         </div>
       </section>

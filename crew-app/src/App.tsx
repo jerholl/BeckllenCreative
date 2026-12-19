@@ -10,6 +10,7 @@ import {
   Plus,
   RotateCcw,
   Sparkles,
+  Timer,
 } from 'lucide-react';
 import { BreakdownModule } from './components/BreakdownModule';
 import { BudgetModule } from './components/BudgetModule';
@@ -17,11 +18,12 @@ import { ScheduleModule } from './components/ScheduleModule';
 import { ScreenplayModule } from './components/ScreenplayModule';
 import { StoryboardModule } from './components/StoryboardModule';
 import { StudioHomeView } from './components/StudioHomeView';
+import { TimeSprintModule } from './components/TimeSprintModule';
 import { TodoModule } from './components/TodoModule';
 import { useWorkspace, WorkspaceProvider } from './context/WorkspaceContext';
 import { FilmMedium } from './types/domain';
 
-type TabKey = 'home' | 'schedule' | 'todos' | 'screenplay' | 'breakdown' | 'storyboard' | 'budget';
+type TabKey = 'home' | 'schedule' | 'todos' | 'screenplay' | 'breakdown' | 'storyboard' | 'budget' | 'sprints';
 
 const TABS: Array<{ key: TabKey; label: string; icon: React.ReactNode }> = [
   { key: 'home', label: 'Studio Showcase', icon: <Sparkles size={16} /> },
@@ -31,6 +33,7 @@ const TABS: Array<{ key: TabKey; label: string; icon: React.ReactNode }> = [
   { key: 'breakdown', label: 'Script Breakdown', icon: <Layers size={16} /> },
   { key: 'storyboard', label: 'Storyboard Studio', icon: <Clapperboard size={16} /> },
   { key: 'budget', label: 'Movie Magic Budget', icon: <DollarSign size={16} /> },
+  { key: 'sprints', label: 'Time Sprint', icon: <Timer size={16} /> },
 ];
 
 function getInitialTabFromHash(): TabKey {
@@ -203,6 +206,20 @@ const WorkspaceShell: React.FC = () => {
           </div>
 
           <div className="topbar-right">
+            {snapshot.activeSprint && (
+              <button
+                type="button"
+                className="sprint-topbar-pill"
+                onClick={() => navigateTab('sprints')}
+                title="Active time sprint running — click to view or clock off"
+              >
+                <span className="sprint-pulse-dot" />
+                <span>
+                  {snapshot.crew.find((c) => c.id === snapshot.activeSprint?.crewId)?.name ?? 'Sprint'} •{' '}
+                  {snapshot.activeSprint.targetMinutes === 60 ? '1h' : '30m'} Running
+                </span>
+              </button>
+            )}
             <span className="sync-pill" title="IndexedDB + BroadcastChannel cross-tab sync">
               <span className="sync-dot" />
               {syncStatus.mode === 'local' ? 'Local Sync Ready' : 'Cloud Synced'}
@@ -218,6 +235,7 @@ const WorkspaceShell: React.FC = () => {
           {activeTab === 'breakdown' && <BreakdownModule />}
           {activeTab === 'storyboard' && <StoryboardModule />}
           {activeTab === 'budget' && <BudgetModule />}
+          {activeTab === 'sprints' && <TimeSprintModule />}
         </main>
       </div>
     </div>
