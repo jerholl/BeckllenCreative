@@ -1,7 +1,23 @@
 import React, { useMemo, useState } from 'react';
-import { Calendar, Columns3, Lock, Plus, Trash2, Unlock, Users } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowUp,
+  BookmarkPlus,
+  Columns3,
+  Download,
+  GripVertical,
+  Layers,
+  Lock,
+  Plus,
+  Star,
+  Table2,
+  Trash2,
+  Unlock,
+} from 'lucide-react';
 import { useWorkspace } from '../context/WorkspaceContext';
 import {
+  BlanketTemplate,
+  BlanketTemplateItem,
   Department,
   RoadmapCategory,
   RoadmapItem,
@@ -9,6 +25,7 @@ import {
   TaskStatus,
   UUID,
 } from '../types/domain';
+import { downloadCsv } from '../utils/csvExport';
 import { newUuid, nowIso } from '../utils/id';
 
 const LANES: Array<{ id: ScheduleLaneId; title: string; subtitle: string; defaultDate: string }> = [
@@ -18,67 +35,29 @@ const LANES: Array<{ id: ScheduleLaneId; title: string; subtitle: string; defaul
   { id: 'week-4', title: 'Week 4 • Shoot & Delivery', subtitle: 'Shoot days, BTS reels, VFX & sound', defaultDate: '2026-12-22' },
 ];
 
-const ROADMAP_CATEGORIES: RoadmapCategory[] = [
-  'Shoot Day',
-  'Locations',
-  'Props & Art',
-  'Social Media',
-  'Casting & Crew',
-  'Camera & G&E',
-  'Post & VFX',
-  'Admin',
-];
-
-const CATEGORY_COLORS: Record<RoadmapCategory, string> = {
-  'Shoot Day': '#ff6b35',
-  Locations: '#3b82f6',
-  'Props & Art': '#a855f7',
-  'Social Media': '#ec4899',
-  'Casting & Crew': '#f59e0b',
-  'Camera & G&E': '#38e8c6',
-  'Post & VFX': '#60a5fa',
-  Admin: '#94a3b8',
-};
-
-const ROTATING_ROLES = [
-  'Producer / Director',
-  'Director / 1st AD',
-  'Director of Photography',
-  'Props & Fabrication Lead',
-  'Location Manager / Producer',
-  'Social & Behind-the-Scenes',
-  'Casting & Wardrobe',
-  'Post & VFX Lead',
-];
-
 const STATUS_LABEL: Record<TaskStatus, string> = {
   'not-started': 'Not Started',
   'in-progress': 'In Progress',
-  done: 'Done',
+  done: 'Completed',
 };
 
-function laneForDay(dayOfMonth: number): ScheduleLaneId {
-  if (dayOfMonth <= 7) return 'week-1';
-  if (dayOfMonth <= 14) return 'week-2';
-  if (dayOfMonth <= 21) return 'week-3';
-  return 'week-4';
+function trackToCategory(track: string): RoadmapCategory {
+  const t = track.toLowerCase();
+  if (t.includes('social')) return 'Social Media';
+  if (t.includes('prop')) return 'Props & Art';
+  if (t.includes('loc')) return 'Locations';
+  if (t.includes('short') || t.includes('anim')) return 'Shoot Day';
+  if (t.includes('doc') || t.includes('audio')) return 'Post & VFX';
+  return 'Admin';
 }
 
-function defaultDeptForCategory(cat: RoadmapCategory): Department {
-  switch (cat) {
-    case 'Props & Art':
-      return 'Art & Fabrication';
-    case 'Camera & G&E':
-      return 'Camera & G&E';
-    case 'Casting & Crew':
-      return 'Wardrobe & HMU';
-    case 'Post & VFX':
-      return 'Post & Sound';
-    case 'Shoot Day':
-      return 'Direction';
-    default:
-      return 'Production';
-  }
+function trackToDept(track: string): Department {
+  const t = track.toLowerCase();
+  if (t.includes('prop')) return 'Art & Fabrication';
+  if (t.includes('anim')) return 'Stop-Motion';
+  if (t.includes('short')) return 'Direction';
+  if (t.includes('doc') || t.includes('audio')) return 'Post & Sound';
+  return 'Production';
 }
 
 export const ScheduleModule: React.FC = () => {
@@ -86,372 +65,723 @@ export const ScheduleModule: React.FC = () => {
     snapshot,
     activeProject,
     activeCrew,
-    projectRoadmapItems,
-    projectScenes,
     mutateSnapshot,
     claimSceneLock,
     releaseSceneLock,
     isSceneLockedByOther,
   } = useWorkspace();
 
-  const [viewMode, setViewMode] = useState<'lanes' | 'calendar'>('lanes');
-  const [draggingItemId, setDraggingItemId] = useState<UUID | null>(null);
-  const [dragOverTarget, setDragOverTarget] = useState<string | null>(null);
-  const [filterStatus, setFilterStatus] = useState<TaskStatus | 'all'>('all');
-  const [filterCategory, setFilterCategory] = useState<RoadmapCategory | 'ALL'>('ALL');
+  const [sheetTab, setSheetTab] = useState<'master' | 'completed' | string>('Dec 2026');
+  const [viewMode, setViewMode] = useState<'sheet' | 'lanes'>('sheet');
+  const [showTemplates, setShowTemplates] = useState(true);
 
-  // Quick-add monthly roadmap item
-  const [newTitle, setNewTitle] = useState('');
-  const [newCategory, setNewCategory] = useState<RoadmapCategory>('Social Media');
-  const [newLane, setNewLane] = useState<ScheduleLaneId>('week-2');
-  const [newDate, setNewDate] = useState('2026-12-12');
-  const [newNotes, setNewNotes] = useState('');
+  // Filters
+  const [filterProd, setFilterProd] = useState<string>('ALL');
+  const [filterTrack, setFilterTrack] = useState<string>('ALL');
+  const [filterStatus, setFilterStatus] = useState<TaskStatus | 'ALL'>('ALL');
+  const [filterImportantOnly, setFilterImportantOnly] = useState(false);
 
-  const crewList = snapshot?.crew ?? [];
+  // Quick-add row
+  const [newMonth, setNewMonth] = useState('Dec 2026');
+  const [newProduction, setNewProduction] = useState('Immortal Vault');
+  const [newTrack, setNewTrack] = useState('Socials');
+  const [newTaskTitle, setNewTaskTitle] = useState('');
+  const [newImportant, setNewImportant] = useState(false);
 
-  const filteredItems = useMemo(() => {
-    return projectRoadmapItems.filter((item) => {
-      if (filterStatus !== 'all' && item.status !== filterStatus) return false;
-      if (filterCategory !== 'ALL' && item.category !== filterCategory) return false;
+  // Add Month / Production / Track inline inputs
+  const [newMonthName, setNewMonthName] = useState('');
+  const [newProdName, setNewProdName] = useState('');
+  const [newTrackName, setNewTrackName] = useState('');
+
+  // Blanket Template creation / editing
+  const [newTplName, setNewTplName] = useState('');
+  const [newTplDesc, setNewTplDesc] = useState('');
+  const [tplDraftTask, setTplDraftTask] = useState<Record<string, string>>({});
+  const [tplDraftProd, setTplDraftProd] = useState<Record<string, string>>({});
+  const [tplDraftTrack, setTplDraftTrack] = useState<Record<string, string>>({});
+
+  // Drag state (rows, lanes, or blanket templates)
+  const [dragRowId, setDragRowId] = useState<UUID | null>(null);
+  const [dragTemplateId, setDragTemplateId] = useState<UUID | null>(null);
+  const [dragOverTab, setDragOverTab] = useState<string | null>(null);
+  const [dragOverRowId, setDragOverRowId] = useState<UUID | null>(null);
+
+  const months = snapshot?.months ?? ['Dec 2026', 'Jan 2027'];
+  const productions = snapshot?.productions ?? [];
+  const tracks = snapshot?.tracks ?? [];
+  const templates = snapshot?.blanketTemplates ?? [];
+  const allItems = snapshot?.roadmapItems ?? [];
+
+  const targetStampMonth =
+    sheetTab !== 'master' && sheetTab !== 'completed' ? sheetTab : months[0] ?? 'Dec 2026';
+
+  const tabItems = useMemo(() => {
+    return allItems
+      .filter((item) => {
+        if (sheetTab === 'completed') return item.status === 'done';
+        if (sheetTab !== 'master') return item.month === sheetTab;
+        return true;
+      })
+      .sort((a, b) => a.scheduleOrder - b.scheduleOrder || a.updatedAt.localeCompare(b.updatedAt));
+  }, [allItems, sheetTab]);
+
+  const filteredRows = useMemo(() => {
+    return tabItems.filter((item) => {
+      if (filterProd !== 'ALL' && item.production !== filterProd) return false;
+      if (filterTrack !== 'ALL' && item.track !== filterTrack) return false;
+      if (filterStatus !== 'ALL' && item.status !== filterStatus) return false;
+      if (filterImportantOnly && !item.important) return false;
       return true;
     });
-  }, [projectRoadmapItems, filterStatus, filterCategory]);
+  }, [tabItems, filterProd, filterTrack, filterStatus, filterImportantOnly]);
 
-  if (!activeProject || !activeCrew || !snapshot) return null;
+  const kpis = useMemo(() => {
+    const total = tabItems.length;
+    const completed = tabItems.filter((i) => i.status === 'done').length;
+    const inProgress = tabItems.filter((i) => i.status === 'in-progress').length;
+    const notStarted = tabItems.filter((i) => i.status === 'not-started').length;
+    const pct = total > 0 ? (completed / total) * 100 : 0;
+    return { total, completed, inProgress, notStarted, pct };
+  }, [tabItems]);
 
-  function addRoadmapItem(e: React.FormEvent) {
+  if (!snapshot || !activeProject || !activeCrew) return null;
+
+  function getProdColor(name: string): string {
+    return productions.find((p) => p.name === name)?.color ?? '#94a3b8';
+  }
+
+  function addRow(e: React.FormEvent) {
     e.preventDefault();
-    if (!activeProject || !activeCrew || !newTitle.trim()) return;
+    if (!newTaskTitle.trim() || !activeProject || !activeCrew) return;
     const ts = nowIso();
-    const laneCount = projectRoadmapItems.filter((i) => i.scheduleLane === newLane).length;
-    const newItem: RoadmapItem = {
+    const rowMonth =
+      sheetTab !== 'master' && sheetTab !== 'completed' ? sheetTab : newMonth || months[0] || 'Dec 2026';
+
+    const item: RoadmapItem = {
       id: newUuid(),
       projectId: activeProject.id,
-      title: newTitle.trim(),
-      category: newCategory,
-      department: defaultDeptForCategory(newCategory),
+      month: rowMonth,
+      production: newProduction || productions[0]?.name || 'Beckllen Studio',
+      track: newTrack || tracks[0] || 'Misc',
+      title: newTaskTitle.trim(),
+      important: newImportant,
+      category: trackToCategory(newTrack),
+      department: trackToDept(newTrack),
       linkedSceneId: null,
-      scheduleLane: newLane,
-      scheduleOrder: laneCount,
-      scheduledDate: newDate,
+      scheduleLane: 'week-1',
+      scheduleOrder: allItems.length,
+      scheduledDate: '2026-12-15',
       status: 'not-started',
       assignedCrewIds: [activeCrew.id],
-      assignedRole:
-        newCategory === 'Social Media'
-          ? 'Social & Behind-the-Scenes'
-          : newCategory === 'Props & Art'
-          ? 'Props & Fabrication Lead'
-          : newCategory === 'Locations'
-          ? 'Location Manager / Producer'
-          : 'Director / 1st AD',
-      notes: newNotes.trim(),
+      assignedRole: 'Producer / Director',
+      notes: '',
+      updatedAt: ts,
+    };
+
+    mutateSnapshot((prev) => ({
+      ...prev,
+      roadmapItems: [...prev.roadmapItems, item],
+    }));
+    setNewTaskTitle('');
+    setNewImportant(false);
+  }
+
+  function updateRow(id: UUID, patch: Partial<RoadmapItem>) {
+    if (isSceneLockedByOther(id)) return;
+    const ts = nowIso();
+    mutateSnapshot((prev) => ({
+      ...prev,
+      roadmapItems: prev.roadmapItems.map((r) => (r.id === id ? { ...r, ...patch, updatedAt: ts } : r)),
+    }));
+  }
+
+  function deleteRow(id: UUID) {
+    if (isSceneLockedByOther(id)) return;
+    mutateSnapshot((prev) => ({
+      ...prev,
+      roadmapItems: prev.roadmapItems.filter((r) => r.id !== id),
+    }));
+  }
+
+  function reorderRow(sourceId: UUID, targetId: UUID) {
+    if (sourceId === targetId) return;
+    const ts = nowIso();
+    mutateSnapshot((prev) => {
+      const list = [...prev.roadmapItems].sort((a, b) => a.scheduleOrder - b.scheduleOrder);
+      const fromIdx = list.findIndex((i) => i.id === sourceId);
+      const toIdx = list.findIndex((i) => i.id === targetId);
+      if (fromIdx === -1 || toIdx === -1) return prev;
+      const [moved] = list.splice(fromIdx, 1);
+      list.splice(toIdx, 0, { ...moved, updatedAt: ts });
+      return {
+        ...prev,
+        roadmapItems: list.map((it, idx) => ({ ...it, scheduleOrder: idx })),
+      };
+    });
+  }
+
+  function moveRowToMonth(rowId: UUID, monthName: string) {
+    if (isSceneLockedByOther(rowId)) return;
+    updateRow(rowId, { month: monthName });
+  }
+
+  function stampBlanketTemplate(templateId: UUID, monthName: string) {
+    const tpl = templates.find((t) => t.id === templateId);
+    if (!tpl || !activeProject || !activeCrew) return;
+    const ts = nowIso();
+    const lanes: ScheduleLaneId[] = ['week-1', 'week-2', 'week-3', 'week-4'];
+
+    const stamped: RoadmapItem[] = tpl.items.map((item, idx) => ({
+      id: newUuid(),
+      projectId: activeProject.id,
+      month: monthName,
+      production: item.production,
+      track: item.track,
+      title: item.task,
+      important: item.important,
+      category: item.category,
+      department: item.department,
+      linkedSceneId: null,
+      scheduleLane: lanes[idx % lanes.length],
+      scheduleOrder: allItems.length + idx,
+      scheduledDate: '2026-12-15',
+      status: item.status,
+      assignedCrewIds: [activeCrew.id],
+      assignedRole: 'Producer / Director',
+      notes: `From template: ${tpl.name}`,
+      updatedAt: ts,
+    }));
+
+    mutateSnapshot((prev) => ({
+      ...prev,
+      roadmapItems: [...prev.roadmapItems, ...stamped],
+    }));
+
+    if (sheetTab === 'master' || sheetTab === 'completed') {
+      setSheetTab(monthName);
+    }
+  }
+
+  function createBlanketTemplate(e: React.FormEvent) {
+    e.preventDefault();
+    if (!newTplName.trim()) return;
+    const ts = nowIso();
+    const tpl: BlanketTemplate = {
+      id: newUuid(),
+      name: newTplName.trim(),
+      description: newTplDesc.trim() || 'Reusable production blanket checklist.',
+      items: [
+        {
+          id: newUuid(),
+          production: productions[0]?.name ?? 'Immortal Vault',
+          track: tracks[0] ?? 'Socials',
+          task: 'New template task — edit or add more rows',
+          important: false,
+          status: 'not-started',
+          category: 'Admin',
+          department: 'Production',
+        },
+      ],
       updatedAt: ts,
     };
     mutateSnapshot((prev) => ({
       ...prev,
-      roadmapItems: [...prev.roadmapItems, newItem],
+      blanketTemplates: [...prev.blanketTemplates, tpl],
     }));
-    setNewTitle('');
-    setNewNotes('');
+    setNewTplName('');
+    setNewTplDesc('');
   }
 
-  function updateItem(itemId: UUID, patch: Partial<RoadmapItem>) {
-    if (isSceneLockedByOther(itemId)) return;
+  function saveCurrentMonthAsTemplate() {
+    if (tabItems.length === 0) return;
+    const ts = nowIso();
+    const label = sheetTab === 'master' ? 'Master Snapshot Blanket' : `${sheetTab} Blanket`;
+    const tpl: BlanketTemplate = {
+      id: newUuid(),
+      name: label,
+      description: `Captured ${tabItems.length} rows from ${sheetTab}.`,
+      items: tabItems.map((row) => ({
+        id: newUuid(),
+        production: row.production,
+        track: row.track,
+        task: row.title,
+        important: row.important,
+        status: 'not-started',
+        category: row.category,
+        department: row.department,
+      })),
+      updatedAt: ts,
+    };
+    mutateSnapshot((prev) => ({
+      ...prev,
+      blanketTemplates: [...prev.blanketTemplates, tpl],
+    }));
+  }
+
+  function deleteBlanketTemplate(tplId: UUID) {
+    mutateSnapshot((prev) => ({
+      ...prev,
+      blanketTemplates: prev.blanketTemplates.filter((t) => t.id !== tplId),
+    }));
+  }
+
+  function addItemToTemplate(tplId: UUID) {
+    const text = (tplDraftTask[tplId] ?? '').trim();
+    if (!text) return;
+    const prod = tplDraftProd[tplId] || productions[0]?.name || 'Immortal Vault';
+    const trk = tplDraftTrack[tplId] || tracks[0] || 'Misc';
+    const ts = nowIso();
+    const newItem: BlanketTemplateItem = {
+      id: newUuid(),
+      production: prod,
+      track: trk,
+      task: text,
+      important: false,
+      status: 'not-started',
+      category: trackToCategory(trk),
+      department: trackToDept(trk),
+    };
+    mutateSnapshot((prev) => ({
+      ...prev,
+      blanketTemplates: prev.blanketTemplates.map((t) =>
+        t.id === tplId ? { ...t, items: [...t.items, newItem], updatedAt: ts } : t
+      ),
+    }));
+    setTplDraftTask((d) => ({ ...d, [tplId]: '' }));
+  }
+
+  function removeItemFromTemplate(tplId: UUID, itemId: UUID) {
     const ts = nowIso();
     mutateSnapshot((prev) => ({
       ...prev,
-      roadmapItems: prev.roadmapItems.map((item) =>
-        item.id === itemId ? { ...item, ...patch, updatedAt: ts } : item
+      blanketTemplates: prev.blanketTemplates.map((t) =>
+        t.id === tplId
+          ? { ...t, items: t.items.filter((i) => i.id !== itemId), updatedAt: ts }
+          : t
       ),
     }));
   }
 
-  function deleteItem(itemId: UUID) {
-    if (isSceneLockedByOther(itemId)) return;
+  function moveTemplateItem(tplId: UUID, itemId: UUID, dir: -1 | 1) {
+    const ts = nowIso();
     mutateSnapshot((prev) => ({
       ...prev,
-      roadmapItems: prev.roadmapItems.filter((i) => i.id !== itemId),
+      blanketTemplates: prev.blanketTemplates.map((t) => {
+        if (t.id !== tplId) return t;
+        const idx = t.items.findIndex((i) => i.id === itemId);
+        const target = idx + dir;
+        if (idx === -1 || target < 0 || target >= t.items.length) return t;
+        const nextItems = [...t.items];
+        const [moved] = nextItems.splice(idx, 1);
+        nextItems.splice(target, 0, moved);
+        return { ...t, items: nextItems, updatedAt: ts };
+      }),
     }));
   }
 
-  function moveItemToLane(itemId: UUID, laneId: ScheduleLaneId) {
-    if (isSceneLockedByOther(itemId)) return;
-    const laneMeta = LANES.find((l) => l.id === laneId);
-    const laneCount = projectRoadmapItems.filter((i) => i.scheduleLane === laneId && i.id !== itemId).length;
-    updateItem(itemId, {
-      scheduleLane: laneId,
-      scheduleOrder: laneCount,
-      scheduledDate: laneMeta?.defaultDate ?? '2026-12-20',
-    });
+  function handleAddMonth(e: React.FormEvent) {
+    e.preventDefault();
+    const m = newMonthName.trim();
+    if (!m || months.includes(m)) return;
+    mutateSnapshot((prev) => ({
+      ...prev,
+      months: [...prev.months, m],
+    }));
+    setNewMonthName('');
+    setSheetTab(m);
   }
 
-  function moveItemToDate(itemId: UUID, dateStr: string, dayNum: number) {
-    if (isSceneLockedByOther(itemId)) return;
-    updateItem(itemId, {
-      scheduledDate: dateStr,
-      scheduleLane: laneForDay(dayNum),
-    });
+  function handleAddProduction(e: React.FormEvent) {
+    e.preventDefault();
+    const p = newProdName.trim();
+    if (!p || productions.some((x) => x.name.toLowerCase() === p.toLowerCase())) return;
+    const palette = ['#4ade80', '#fb7185', '#60a5fa', '#f59e0b', '#c084fc', '#38e8c6'];
+    mutateSnapshot((prev) => ({
+      ...prev,
+      productions: [
+        ...prev.productions,
+        { id: newUuid(), name: p, color: palette[prev.productions.length % palette.length] },
+      ],
+    }));
+    setNewProdName('');
   }
 
-  function toggleCrewAssignment(item: RoadmapItem, crewId: UUID) {
-    if (isSceneLockedByOther(item.id)) return;
-    const exists = item.assignedCrewIds.includes(crewId);
-    const next = exists
-      ? item.assignedCrewIds.filter((id) => id !== crewId)
-      : [...item.assignedCrewIds, crewId];
-    updateItem(item.id, { assignedCrewIds: next });
+  function handleAddTrack(e: React.FormEvent) {
+    e.preventDefault();
+    const t = newTrackName.trim();
+    if (!t || tracks.includes(t)) return;
+    mutateSnapshot((prev) => ({
+      ...prev,
+      tracks: [...prev.tracks, t],
+    }));
+    setNewTrackName('');
   }
 
-  function cycleStatus(item: RoadmapItem) {
-    const order: TaskStatus[] = ['not-started', 'in-progress', 'done'];
-    const next = order[(order.indexOf(item.status) + 1) % order.length];
-    updateItem(item.id, { status: next });
+  function handleExportCsv() {
+    downloadCsv(
+      `beckllen-production-${sheetTab.toLowerCase().replace(/\s+/g, '-')}.csv`,
+      ['Month', 'Production', 'Track', 'Task', 'Important', 'Status'],
+      filteredRows.map((r) => [
+        r.month,
+        r.production,
+        r.track,
+        r.title,
+        r.important ? 'YES' : 'NO',
+        STATUS_LABEL[r.status],
+      ])
+    );
   }
 
-  const calendarDays = Array.from({ length: 31 }, (_, i) => {
-    const day = i + 1;
-    const dateStr = `2026-12-${String(day).padStart(2, '0')}`;
-    return { day, dateStr };
-  });
+  const sheetHeading =
+    sheetTab === 'master'
+      ? 'MASTER PRODUCTION SCHEDULE'
+      : sheetTab === 'completed'
+      ? 'COMPLETED PRODUCTION TASKS'
+      : `${sheetTab.toUpperCase()} PRODUCTION TO-DO LIST`;
 
   return (
     <div className="module-stack">
-      <div className="panel-card">
-        <div className="panel-header-row">
+      {/* KPI HEADER BAR MATCHING PRODUCTION SPREADSHEET */}
+      <div className="sheet-banner-card">
+        <div className="sheet-banner-top">
           <div>
-            <h2>Monthly Production Roadmap &amp; Crew Rotation</h2>
+            <h2>{sheetHeading}</h2>
             <p className="muted-sm">
-              Plan everything that needs to happen to pull off shoots and studio releases—locations, props, social media posts, casting, camera prep, and shoot days.
+              Track every monthly deliverable—socials, props, locations, audio drama, animation, live action shorts, and docs—with moveable blanket templates.
             </p>
           </div>
           <div className="inline-controls">
-            <select
-              className="select-sm"
-              value={filterStatus}
-              onChange={(e) => setFilterStatus(e.target.value as TaskStatus | 'all')}
+            <button
+              type="button"
+              className={`btn-ghost-sm ${showTemplates ? 'active-chip' : ''}`}
+              onClick={() => setShowTemplates((v) => !v)}
             >
-              <option value="all">All Statuses</option>
-              <option value="not-started">Not Started</option>
-              <option value="in-progress">In Progress</option>
-              <option value="done">Done</option>
-            </select>
+              <Layers size={14} /> Blanket Templates ({templates.length})
+            </button>
             <div className="segmented">
-              <button
-                type="button"
-                className={viewMode === 'lanes' ? 'active' : ''}
-                onClick={() => setViewMode('lanes')}
-              >
-                <Columns3 size={14} /> Monthly Roadmap Lanes
+              <button type="button" className={viewMode === 'sheet' ? 'active' : ''} onClick={() => setViewMode('sheet')}>
+                <Table2 size={14} /> Sheet
               </button>
-              <button
-                type="button"
-                className={viewMode === 'calendar' ? 'active' : ''}
-                onClick={() => setViewMode('calendar')}
-              >
-                <Calendar size={14} /> Calendar &amp; Crew Rotation
+              <button type="button" className={viewMode === 'lanes' ? 'active' : ''} onClick={() => setViewMode('lanes')}>
+                <Columns3 size={14} /> Week Lanes
               </button>
             </div>
+            <button type="button" className="btn-ghost-sm" onClick={handleExportCsv}>
+              <Download size={14} /> CSV
+            </button>
           </div>
         </div>
 
-        {/* Category filter pills */}
-        <div className="pose-pills" style={{ marginBottom: 14 }}>
-          <button
-            type="button"
-            className={`revision-pill ${filterCategory === 'ALL' ? 'active' : ''}`}
-            onClick={() => setFilterCategory('ALL')}
-          >
-            All ({projectRoadmapItems.length})
-          </button>
-          {ROADMAP_CATEGORIES.map((cat) => {
-            const count = projectRoadmapItems.filter((i) => i.category === cat).length;
-            return (
-              <button
-                key={cat}
-                type="button"
-                className={`revision-pill ${filterCategory === cat ? 'active' : ''}`}
-                onClick={() => setFilterCategory(cat)}
-              >
-                <span className="dot" style={{ background: CATEGORY_COLORS[cat] }} />
-                {cat} ({count})
-              </button>
-            );
-          })}
+        <div className="sheet-kpi-bar">
+          <div className="sheet-kpi">
+            <span>Total Tasks</span>
+            <strong>{kpis.total}</strong>
+          </div>
+          <div className="sheet-kpi">
+            <span>Completed</span>
+            <strong style={{ color: 'var(--teal)' }}>{kpis.completed}</strong>
+          </div>
+          <div className="sheet-kpi">
+            <span>In Progress</span>
+            <strong style={{ color: '#60a5fa' }}>{kpis.inProgress}</strong>
+          </div>
+          <div className="sheet-kpi">
+            <span>Not Started</span>
+            <strong style={{ color: 'var(--muted)' }}>{kpis.notStarted}</strong>
+          </div>
+          <div className="sheet-kpi">
+            <span>Completion Rate</span>
+            <strong>{kpis.pct.toFixed(1)}%</strong>
+          </div>
+          <div className="sheet-kpi">
+            <span>Progress</span>
+            <div className="progress-track">
+              <div className="progress-fill" style={{ width: `${kpis.pct}%` }} />
+            </div>
+          </div>
         </div>
+      </div>
 
-        {/* Quick-Add Monthly Deliverable */}
-        <form className="add-line-bar" onSubmit={addRoadmapItem}>
+      {/* MONTH TABS + DROP TARGETS */}
+      <div className="month-tabs-bar">
+        <button
+          type="button"
+          className={`month-tab ${sheetTab === 'master' ? 'active' : ''}`}
+          onClick={() => setSheetTab('master')}
+        >
+          Master Schedule ({allItems.length})
+        </button>
+
+        {months.map((m) => {
+          const count = allItems.filter((i) => i.month === m).length;
+          return (
+            <button
+              key={m}
+              type="button"
+              className={`month-tab ${sheetTab === m ? 'active' : ''} ${dragOverTab === m ? 'drag-over' : ''}`}
+              onClick={() => {
+                setSheetTab(m);
+                setNewMonth(m);
+              }}
+              onDragOver={(e) => {
+                e.preventDefault();
+                setDragOverTab(m);
+              }}
+              onDragLeave={() => setDragOverTab(null)}
+              onDrop={(e) => {
+                e.preventDefault();
+                setDragOverTab(null);
+                if (dragTemplateId) {
+                  stampBlanketTemplate(dragTemplateId, m);
+                  setDragTemplateId(null);
+                } else if (dragRowId) {
+                  moveRowToMonth(dragRowId, m);
+                  setDragRowId(null);
+                }
+              }}
+              title="Click to view month, or drop a row / blanket template here"
+            >
+              {m} ({count})
+            </button>
+          );
+        })}
+
+        <button
+          type="button"
+          className={`month-tab ${sheetTab === 'completed' ? 'active' : ''}`}
+          onClick={() => setSheetTab('completed')}
+        >
+          Completed ({allItems.filter((i) => i.status === 'done').length})
+        </button>
+
+        <form className="inline-controls" style={{ marginLeft: 'auto' }} onSubmit={handleAddMonth}>
           <input
-            style={{ flex: 2, minWidth: 220 }}
-            placeholder="Add monthly deliverable (e.g. Post BTS reel, Scout harbor dock, Build hero prop)..."
-            value={newTitle}
-            onChange={(e) => setNewTitle(e.target.value)}
+            className="input-sm"
+            style={{ width: 120 }}
+            placeholder="e.g. Mar 2027"
+            value={newMonthName}
+            onChange={(e) => setNewMonthName(e.target.value)}
           />
-          <select value={newCategory} onChange={(e) => setNewCategory(e.target.value as RoadmapCategory)}>
-            {ROADMAP_CATEGORIES.map((cat) => (
-              <option key={cat} value={cat}>{cat}</option>
-            ))}
-          </select>
-          <select value={newLane} onChange={(e) => setNewLane(e.target.value as ScheduleLaneId)}>
-            {LANES.map((l) => (
-              <option key={l.id} value={l.id}>{l.title}</option>
-            ))}
-          </select>
-          <input type="date" value={newDate} onChange={(e) => setNewDate(e.target.value)} />
-          <input
-            style={{ flex: 1, minWidth: 160 }}
-            placeholder="Notes / deliverables..."
-            value={newNotes}
-            onChange={(e) => setNewNotes(e.target.value)}
-          />
-          <button type="submit" className="btn-accent">
-            <Plus size={14} /> Add Milestone
+          <button type="submit" className="btn-ghost-sm">
+            <Plus size={13} /> Add Month
           </button>
         </form>
       </div>
 
-      {viewMode === 'lanes' ? (
-        <div className="lanes-grid">
-          {LANES.map((lane) => {
-            const laneItems = filteredItems
-              .filter((i) => i.scheduleLane === lane.id)
-              .sort((a, b) => a.scheduleOrder - b.scheduleOrder);
-
-            return (
-              <div
-                key={lane.id}
-                className={`lane-col ${dragOverTarget === lane.id ? 'drag-over' : ''}`}
-                onDragOver={(e) => {
-                  e.preventDefault();
-                  setDragOverTarget(lane.id);
-                }}
-                onDragLeave={() => setDragOverTarget(null)}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  setDragOverTarget(null);
-                  const id = draggingItemId || e.dataTransfer.getData('text/plain');
-                  if (id) moveItemToLane(id, lane.id);
-                  setDraggingItemId(null);
-                }}
+      <div className={showTemplates ? 'roadmap-with-templates' : ''}>
+        {/* LEFT / MAIN: SPREADSHEET OR WEEK LANES */}
+        <div
+          className="panel-card"
+          onDragOver={(e) => {
+            if (dragTemplateId) e.preventDefault();
+          }}
+          onDrop={(e) => {
+            if (dragTemplateId) {
+              e.preventDefault();
+              stampBlanketTemplate(dragTemplateId, targetStampMonth);
+              setDragTemplateId(null);
+            }
+          }}
+        >
+          {/* Filter + Production/Track Quick Add */}
+          <div className="panel-header-row">
+            <div className="inline-controls">
+              <select className="select-sm" value={filterProd} onChange={(e) => setFilterProd(e.target.value)}>
+                <option value="ALL">All Productions</option>
+                {productions.map((p) => (
+                  <option key={p.id} value={p.name}>{p.name}</option>
+                ))}
+              </select>
+              <select className="select-sm" value={filterTrack} onChange={(e) => setFilterTrack(e.target.value)}>
+                <option value="ALL">All Tracks</option>
+                {tracks.map((t) => (
+                  <option key={t} value={t}>{t}</option>
+                ))}
+              </select>
+              <select className="select-sm" value={filterStatus} onChange={(e) => setFilterStatus(e.target.value as TaskStatus | 'ALL')}>
+                <option value="ALL">All Statuses</option>
+                <option value="not-started">Not Started</option>
+                <option value="in-progress">In Progress</option>
+                <option value="done">Completed</option>
+              </select>
+              <button
+                type="button"
+                className={`btn-ghost-sm ${filterImportantOnly ? 'active-chip' : ''}`}
+                onClick={() => setFilterImportantOnly((v) => !v)}
               >
-                <div className="lane-head">
-                  <div>
-                    <strong>{lane.title}</strong>
-                    <span>{lane.subtitle}</span>
-                  </div>
-                  <span className="mono-badge">{laneItems.length}</span>
-                </div>
+                <Star size={13} /> Important Only
+              </button>
+            </div>
 
-                <div className="lane-cards">
-                  {laneItems.map((item) => {
-                    const otherLock = isSceneLockedByOther(item.id);
-                    const myLock = snapshot.locks[item.id]?.lockedByCrewId === activeCrew.id;
-                    const linkedScene = item.linkedSceneId
-                      ? projectScenes.find((s) => s.id === item.linkedSceneId)
-                      : null;
+            <button type="button" className="btn-ghost-sm" onClick={saveCurrentMonthAsTemplate}>
+              <BookmarkPlus size={14} /> Save View as Blanket Template
+            </button>
+          </div>
+
+          {/* Quick-Add Row matching spreadsheet columns */}
+          <form className="add-line-bar" onSubmit={addRow}>
+            {sheetTab === 'master' || sheetTab === 'completed' ? (
+              <select value={newMonth} onChange={(e) => setNewMonth(e.target.value)}>
+                {months.map((m) => (
+                  <option key={m} value={m}>{m}</option>
+                ))}
+              </select>
+            ) : null}
+            <select value={newProduction} onChange={(e) => setNewProduction(e.target.value)}>
+              {productions.map((p) => (
+                <option key={p.id} value={p.name}>{p.name}</option>
+              ))}
+            </select>
+            <select value={newTrack} onChange={(e) => setNewTrack(e.target.value)}>
+              {tracks.map((t) => (
+                <option key={t} value={t}>{t}</option>
+              ))}
+            </select>
+            <input
+              style={{ flex: 2, minWidth: 220 }}
+              placeholder="New task (e.g. Post BSky/IG updates, Lock Jan shoot schedule)..."
+              value={newTaskTitle}
+              onChange={(e) => setNewTaskTitle(e.target.value)}
+            />
+            <label className="inline-controls" style={{ fontSize: '0.8rem', cursor: 'pointer' }}>
+              <input
+                type="checkbox"
+                checked={newImportant}
+                onChange={(e) => setNewImportant(e.target.checked)}
+              />
+              Important
+            </label>
+            <button type="submit" className="btn-accent">
+              <Plus size={14} /> Add Task
+            </button>
+          </form>
+
+          {viewMode === 'sheet' ? (
+            <div className="table-scroll">
+              <table className="crew-table prod-sheet-table">
+                <thead>
+                  <tr>
+                    <th style={{ width: 32 }} />
+                    <th>Month</th>
+                    <th>Production</th>
+                    <th>Track</th>
+                    <th>Task</th>
+                    <th style={{ textAlign: 'center' }}>Important</th>
+                    <th>Status</th>
+                    <th>Lock / Del</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredRows.map((row) => {
+                    const otherLock = isSceneLockedByOther(row.id);
+                    const myLock = snapshot.locks[row.id]?.lockedByCrewId === activeCrew.id;
+                    const prodColor = getProdColor(row.production);
 
                     return (
-                      <div
-                        key={item.id}
+                      <tr
+                        key={row.id}
                         draggable={!otherLock}
-                        onDragStart={(e) => {
-                          setDraggingItemId(item.id);
-                          e.dataTransfer.setData('text/plain', item.id);
+                        onDragStart={() => setDragRowId(row.id)}
+                        onDragOver={(e) => {
+                          e.preventDefault();
+                          setDragOverRowId(row.id);
                         }}
-                        onDragEnd={() => {
-                          setDraggingItemId(null);
-                          setDragOverTarget(null);
+                        onDragLeave={() => setDragOverRowId(null)}
+                        onDrop={(e) => {
+                          e.preventDefault();
+                          setDragOverRowId(null);
+                          if (dragRowId && dragRowId !== row.id) {
+                            reorderRow(dragRowId, row.id);
+                          }
+                          setDragRowId(null);
                         }}
-                        className={`strip-card ${otherLock ? 'locked-other' : ''}`}
+                        className={`${row.important ? 'row-important' : ''} ${
+                          dragOverRowId === row.id ? 'row-drag-over' : ''
+                        } ${row.status === 'done' ? 'row-done' : ''}`}
                       >
-                        <div className="strip-card-top">
-                          <span
-                            className="mono-badge"
-                            style={{
-                              borderColor: CATEGORY_COLORS[item.category],
-                              color: CATEGORY_COLORS[item.category],
-                            }}
-                          >
-                            {item.category}
-                          </span>
-                          <button
-                            type="button"
-                            className={`status-pill status-${item.status}`}
-                            disabled={Boolean(otherLock)}
-                            onClick={() => cycleStatus(item)}
-                            title="Click to cycle status"
-                          >
-                            {STATUS_LABEL[item.status]}
-                          </button>
-                        </div>
-
-                        <div style={{ fontWeight: 700, fontSize: '0.9rem', lineHeight: 1.35 }}>
-                          {item.title}
-                        </div>
-
-                        {item.notes && (
-                          <p className="muted-sm" style={{ margin: 0, fontSize: '0.78rem' }}>
-                            {item.notes}
-                          </p>
-                        )}
-
-                        <div className="strip-meta-row">
-                          <span className="mono-sm">{item.scheduledDate}</span>
-                          {linkedScene && <span className="mono-sm">Ref: SC {linkedScene.sceneNumber}</span>}
-                        </div>
-
-                        <label className="strip-select-label">
-                          <span>Assigned Role</span>
-                          <select
-                            disabled={Boolean(otherLock)}
-                            value={item.assignedRole}
-                            onChange={(e) => updateItem(item.id, { assignedRole: e.target.value })}
-                          >
-                            {ROTATING_ROLES.map((r) => (
-                              <option key={r} value={r}>{r}</option>
-                            ))}
-                            {!ROTATING_ROLES.includes(item.assignedRole) && (
-                              <option value={item.assignedRole}>{item.assignedRole}</option>
-                            )}
-                          </select>
-                        </label>
-
-                        <div className="crew-avatar-row">
-                          {crewList.map((member) => {
-                            const active = item.assignedCrewIds.includes(member.id);
-                            return (
-                              <button
-                                key={member.id}
-                                type="button"
-                                disabled={Boolean(otherLock)}
-                                title={`${member.name} (${member.role})`}
-                                className={`crew-chip-dot ${active ? 'assigned' : ''}`}
-                                style={{
-                                  borderColor: member.color,
-                                  background: active ? member.color : 'transparent',
-                                  color: active ? '#0b0a0f' : member.color,
-                                }}
-                                onClick={() => toggleCrewAssignment(item, member.id)}
-                              >
-                                {member.initials}
-                              </button>
-                            );
-                          })}
-                        </div>
-
-                        <div className="strip-card-foot">
+                        <td style={{ cursor: 'grab', color: 'var(--dim)' }} title="Drag to reorder or drop onto a Month tab">
+                          <GripVertical size={15} />
+                        </td>
+                        <td>
                           <select
                             className="select-xs"
-                            aria-label="Move week"
                             disabled={Boolean(otherLock)}
-                            value={item.scheduleLane}
-                            onChange={(e) => moveItemToLane(item.id, e.target.value as ScheduleLaneId)}
+                            value={row.month}
+                            onChange={(e) => updateRow(row.id, { month: e.target.value })}
                           >
-                            {LANES.map((l) => (
-                              <option key={l.id} value={l.id}>{l.title}</option>
+                            {months.map((m) => (
+                              <option key={m} value={m}>{m}</option>
                             ))}
                           </select>
-
+                        </td>
+                        <td>
+                          <select
+                            className="prod-pill-select"
+                            disabled={Boolean(otherLock)}
+                            style={{
+                              borderColor: prodColor,
+                              color: prodColor,
+                              background: 'rgba(11, 10, 15, 0.7)',
+                            }}
+                            value={row.production}
+                            onChange={(e) => updateRow(row.id, { production: e.target.value })}
+                          >
+                            {productions.map((p) => (
+                              <option key={p.id} value={p.name}>{p.name}</option>
+                            ))}
+                            {!productions.some((p) => p.name === row.production) && (
+                              <option value={row.production}>{row.production}</option>
+                            )}
+                          </select>
+                        </td>
+                        <td>
+                          <select
+                            className="select-xs"
+                            disabled={Boolean(otherLock)}
+                            value={row.track}
+                            onChange={(e) =>
+                              updateRow(row.id, {
+                                track: e.target.value,
+                                category: trackToCategory(e.target.value),
+                              })
+                            }
+                          >
+                            {tracks.map((t) => (
+                              <option key={t} value={t}>{t}</option>
+                            ))}
+                            {!tracks.includes(row.track) && <option value={row.track}>{row.track}</option>}
+                          </select>
+                        </td>
+                        <td style={{ minWidth: 260 }}>
+                          <input
+                            className="cell-input"
+                            disabled={Boolean(otherLock)}
+                            value={row.title}
+                            onChange={(e) => updateRow(row.id, { title: e.target.value })}
+                          />
+                        </td>
+                        <td style={{ textAlign: 'center' }}>
+                          <input
+                            type="checkbox"
+                            disabled={Boolean(otherLock)}
+                            checked={row.important}
+                            aria-label="Mark important"
+                            onChange={(e) => updateRow(row.id, { important: e.target.checked })}
+                          />
+                        </td>
+                        <td>
+                          <select
+                            className={`status-select status-${row.status}`}
+                            disabled={Boolean(otherLock)}
+                            value={row.status}
+                            onChange={(e) => updateRow(row.id, { status: e.target.value as TaskStatus })}
+                          >
+                            <option value="not-started">Not Started</option>
+                            <option value="in-progress">In Progress</option>
+                            <option value="done">Completed</option>
+                          </select>
+                        </td>
+                        <td>
                           <div className="inline-controls">
                             {otherLock ? (
                               <span className="lock-pill">
@@ -461,115 +791,273 @@ export const ScheduleModule: React.FC = () => {
                               <button
                                 type="button"
                                 className="lock-btn active"
-                                onClick={() => releaseSceneLock(item.id)}
+                                onClick={() => releaseSceneLock(row.id)}
+                                title="Release lock"
                               >
-                                <Unlock size={12} /> Release
+                                <Unlock size={12} />
                               </button>
                             ) : (
                               <button
                                 type="button"
                                 className="lock-btn"
-                                onClick={() => claimSceneLock(item.id)}
+                                onClick={() => claimSceneLock(row.id)}
+                                title="Claim row lock"
                               >
-                                <Lock size={12} /> Lock
+                                <Lock size={12} />
                               </button>
                             )}
                             <button
                               type="button"
                               className="icon-btn"
                               disabled={Boolean(otherLock)}
-                              aria-label="Delete milestone"
-                              onClick={() => deleteItem(item.id)}
+                              aria-label="Delete row"
+                              onClick={() => deleteRow(row.id)}
                             >
                               <Trash2 size={12} />
                             </button>
                           </div>
-                        </div>
-                      </div>
+                        </td>
+                      </tr>
                     );
                   })}
-                  {laneItems.length === 0 && (
-                    <div className="lane-empty">Drop a roadmap item here</div>
+                  {filteredRows.length === 0 && (
+                    <tr>
+                      <td colSpan={8} className="muted-sm" style={{ textAlign: 'center', padding: 28 }}>
+                        No tasks in this view yet — add a task above or drag/stamp a Blanket Template!
+                      </td>
+                    </tr>
                   )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      ) : (
-        <div className="panel-card">
-          <div className="panel-header-row" style={{ marginBottom: 14 }}>
-            <h3>{activeProject.monthLabel} — Monthly Deliverables &amp; Crew Rotation</h3>
-            <span className="muted-sm">
-              <Users size={14} style={{ verticalAlign: 'middle', marginRight: 6 }} />
-              Drag any milestone (shoot day, prop build, social post, permit) onto another day
-            </span>
-          </div>
-
-          <div className="calendar-weekdays">
-            {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => (
-              <div key={d} className="cal-wd">{d}</div>
-            ))}
-          </div>
-          <div className="calendar-grid">
-            <div className="cal-cell empty" />
-            <div className="cal-cell empty" />
-            {calendarDays.map(({ day, dateStr }) => {
-              const dayItems = filteredItems.filter((i) => i.scheduledDate === dateStr);
-              const weekNum = Math.ceil((day + 2) / 7);
-              const rotatingLead = crewList[(weekNum - 1) % Math.max(1, crewList.length)];
-              return (
-                <div
-                  key={dateStr}
-                  className={`cal-cell ${dragOverTarget === dateStr ? 'drag-over' : ''}`}
-                  onDragOver={(e) => {
-                    e.preventDefault();
-                    setDragOverTarget(dateStr);
-                  }}
-                  onDragLeave={() => setDragOverTarget(null)}
-                  onDrop={(e) => {
-                    e.preventDefault();
-                    setDragOverTarget(null);
-                    const id = draggingItemId || e.dataTransfer.getData('text/plain');
-                    if (id) moveItemToDate(id, dateStr, day);
-                    setDraggingItemId(null);
-                  }}
-                >
-                  <div className="cal-day-top">
-                    <span className="mono-sm">{day}</span>
-                    {day % 7 === 1 && rotatingLead && (
-                      <span className="cal-rot" style={{ color: rotatingLead.color }}>
-                        Lead: {rotatingLead.initials}
-                      </span>
-                    )}
-                  </div>
-                  <div className="cal-events">
-                    {dayItems.map((it) => {
-                      const locked = Boolean(isSceneLockedByOther(it.id));
-                      return (
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <div className="lanes-grid">
+              {LANES.map((lane) => {
+                const laneItems = filteredRows.filter((i) => i.scheduleLane === lane.id);
+                return (
+                  <div
+                    key={lane.id}
+                    className="lane-col"
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      if (dragRowId) {
+                        updateRow(dragRowId, { scheduleLane: lane.id });
+                        setDragRowId(null);
+                      }
+                    }}
+                  >
+                    <div className="lane-head">
+                      <div>
+                        <strong>{lane.title}</strong>
+                        <span>{lane.subtitle}</span>
+                      </div>
+                      <span className="mono-badge">{laneItems.length}</span>
+                    </div>
+                    <div className="lane-cards">
+                      {laneItems.map((item) => (
                         <div
-                          key={it.id}
-                          draggable={!locked}
-                          onDragStart={(e) => {
-                            setDraggingItemId(it.id);
-                            e.dataTransfer.setData('text/plain', it.id);
-                          }}
-                          className={`cal-event status-${it.status}`}
-                          style={{ borderLeftColor: CATEGORY_COLORS[it.category] }}
-                          title={`${it.category}: ${it.title}`}
+                          key={item.id}
+                          draggable
+                          onDragStart={() => setDragRowId(item.id)}
+                          className={`strip-card ${item.important ? 'row-important' : ''}`}
                         >
-                          <strong style={{ color: CATEGORY_COLORS[it.category] }}>{it.category}</strong>
-                          <span>{it.title.slice(0, 22)}</span>
+                          <div className="strip-card-top">
+                            <span className="mono-badge" style={{ color: getProdColor(item.production) }}>
+                              {item.production}
+                            </span>
+                            <span className="mono-sm">{item.track}</span>
+                          </div>
+                          <div style={{ fontWeight: 700, fontSize: '0.88rem' }}>{item.title}</div>
+                          <div className="strip-card-foot">
+                            <span className={`status-pill status-${item.status}`}>
+                              {STATUS_LABEL[item.status]}
+                            </span>
+                            <span className="mono-sm">{item.month}</span>
+                          </div>
                         </div>
-                      );
-                    })}
+                      ))}
+                    </div>
                   </div>
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
+          )}
+
+          {/* Manage Productions & Tracks */}
+          <div className="prod-track-managers">
+            <form className="inline-controls" onSubmit={handleAddProduction}>
+              <input
+                className="input-sm"
+                placeholder="New production name..."
+                value={newProdName}
+                onChange={(e) => setNewProdName(e.target.value)}
+              />
+              <button type="submit" className="btn-ghost-sm">
+                <Plus size={13} /> Add Production
+              </button>
+            </form>
+            <form className="inline-controls" onSubmit={handleAddTrack}>
+              <input
+                className="input-sm"
+                placeholder="New track (e.g. VFX, Festivals)..."
+                value={newTrackName}
+                onChange={(e) => setNewTrackName(e.target.value)}
+              />
+              <button type="submit" className="btn-ghost-sm">
+                <Plus size={13} /> Add Track
+              </button>
+            </form>
           </div>
         </div>
-      )}
+
+        {/* RIGHT: MOVEABLE BLANKET TEMPLATES DRAWER */}
+        {showTemplates && (
+          <aside className="panel-card template-drawer">
+            <div className="panel-header-row" style={{ marginBottom: 10 }}>
+              <div>
+                <h3>Moveable Blanket Templates</h3>
+                <p className="muted-sm">Drag any template onto a Month tab or click Stamp to populate recurring tasks.</p>
+              </div>
+            </div>
+
+            <form className="add-tag-box" style={{ marginBottom: 14 }} onSubmit={createBlanketTemplate}>
+              <div className="shot-fields" style={{ marginTop: 0 }}>
+                <input
+                  className="input-sm"
+                  placeholder="New blanket template name..."
+                  value={newTplName}
+                  onChange={(e) => setNewTplName(e.target.value)}
+                />
+                <input
+                  className="input-sm"
+                  placeholder="Short description..."
+                  value={newTplDesc}
+                  onChange={(e) => setNewTplDesc(e.target.value)}
+                />
+                <button type="submit" className="btn-accent">
+                  <Plus size={14} /> Create Blanket Template
+                </button>
+              </div>
+            </form>
+
+            <div className="template-list">
+              {templates.map((tpl) => (
+                <div
+                  key={tpl.id}
+                  draggable
+                  onDragStart={() => setDragTemplateId(tpl.id)}
+                  onDragEnd={() => {
+                    setDragTemplateId(null);
+                    setDragOverTab(null);
+                  }}
+                  className="template-card"
+                >
+                  <div className="strip-card-top">
+                    <div className="inline-controls">
+                      <GripVertical size={14} style={{ color: 'var(--accent)', cursor: 'grab' }} />
+                      <strong style={{ fontSize: '0.92rem' }}>{tpl.name}</strong>
+                    </div>
+                    <button
+                      type="button"
+                      className="icon-btn"
+                      aria-label="Delete template"
+                      onClick={() => deleteBlanketTemplate(tpl.id)}
+                    >
+                      <Trash2 size={12} />
+                    </button>
+                  </div>
+
+                  <p className="muted-sm" style={{ fontSize: '0.78rem', margin: '4px 0 10px' }}>
+                    {tpl.description}
+                  </p>
+
+                  <div className="template-items-list">
+                    {tpl.items.map((item, idx) => (
+                      <div key={item.id} className="template-item-row">
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <span className="mono-sm" style={{ color: getProdColor(item.production) }}>
+                            {item.production} • {item.track}
+                          </span>
+                          <div style={{ fontSize: '0.78rem', lineHeight: 1.35 }}>{item.task}</div>
+                        </div>
+                        <div className="inline-controls" style={{ gap: 4 }}>
+                          <button
+                            type="button"
+                            className="icon-btn"
+                            disabled={idx === 0}
+                            onClick={() => moveTemplateItem(tpl.id, item.id, -1)}
+                            title="Move up"
+                          >
+                            <ArrowUp size={11} />
+                          </button>
+                          <button
+                            type="button"
+                            className="icon-btn"
+                            disabled={idx === tpl.items.length - 1}
+                            onClick={() => moveTemplateItem(tpl.id, item.id, 1)}
+                            title="Move down"
+                          >
+                            <ArrowDown size={11} />
+                          </button>
+                          <button
+                            type="button"
+                            className="icon-btn"
+                            onClick={() => removeItemFromTemplate(tpl.id, item.id)}
+                            title="Remove from template"
+                          >
+                            <Trash2 size={11} />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="template-add-row">
+                    <select
+                      className="select-xs"
+                      value={tplDraftProd[tpl.id] ?? productions[0]?.name ?? ''}
+                      onChange={(e) => setTplDraftProd((p) => ({ ...p, [tpl.id]: e.target.value }))}
+                    >
+                      {productions.map((p) => (
+                        <option key={p.id} value={p.name}>{p.name}</option>
+                      ))}
+                    </select>
+                    <select
+                      className="select-xs"
+                      value={tplDraftTrack[tpl.id] ?? tracks[0] ?? ''}
+                      onChange={(e) => setTplDraftTrack((t) => ({ ...t, [tpl.id]: e.target.value }))}
+                    >
+                      {tracks.map((t) => (
+                        <option key={t} value={t}>{t}</option>
+                      ))}
+                    </select>
+                    <input
+                      className="input-sm"
+                      style={{ flex: 1, minWidth: 120 }}
+                      placeholder="Add template task..."
+                      value={tplDraftTask[tpl.id] ?? ''}
+                      onChange={(e) => setTplDraftTask((d) => ({ ...d, [tpl.id]: e.target.value }))}
+                    />
+                    <button type="button" className="btn-ghost-sm" onClick={() => addItemToTemplate(tpl.id)}>
+                      <Plus size={12} />
+                    </button>
+                  </div>
+
+                  <button
+                    type="button"
+                    className="btn-accent"
+                    style={{ width: '100%', justifyContent: 'center', marginTop: 10 }}
+                    onClick={() => stampBlanketTemplate(tpl.id, targetStampMonth)}
+                  >
+                    + Stamp into {targetStampMonth} ({tpl.items.length} tasks)
+                  </button>
+                </div>
+              ))}
+            </div>
+          </aside>
+        )}
+      </div>
     </div>
   );
 };

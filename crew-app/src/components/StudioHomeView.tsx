@@ -502,34 +502,6 @@ export const StudioHomeView: React.FC<StudioHomeViewProps> = ({ onOpenTool }) =>
         </div>
       </section>
 
-      {/* STUDIO & FOUNDERS */}
-      <section className="panel-card">
-        <div className="panel-header-row">
-          <div>
-            <h2>The Filmmakers</h2>
-            <p className="muted-sm">Directed by co-founders uniting live-action cinematography, miniature stages, and 3D VFX pipelines.</p>
-          </div>
-        </div>
-        <div className="founders-grid">
-          <div className="founder-card">
-            <img src="./unnamed1.jpg" alt="Jeremy H." />
-            <div>
-              <span className="mono-badge" style={{ color: 'var(--accent)' }}>Co-Founder &amp; Director</span>
-              <h3 style={{ marginTop: 8 }}>Jeremy H.</h3>
-              <p className="muted-sm">Leads live-action directing, anamorphic camera blocking, and stop-motion soundstage pacing.</p>
-            </div>
-          </div>
-          <div className="founder-card">
-            <img src="./unnamed.jpg" alt="Zakei A." />
-            <div>
-              <span className="mono-badge" style={{ color: 'var(--teal)' }}>Co-Founder &amp; Creative Director</span>
-              <h3 style={{ marginTop: 8 }}>Zakei A.</h3>
-              <p className="muted-sm">Directs production design, stylized 3D look-dev, VFX integration, and visual world-building.</p>
-            </div>
-          </div>
-        </div>
-      </section>
-
       {/* JOURNAL (4 ANIMATION & STOP MOTION STORIES) */}
       <section className="panel-card">
         <div className="panel-header-row">
@@ -561,7 +533,7 @@ export const StudioHomeView: React.FC<StudioHomeViewProps> = ({ onOpenTool }) =>
           <div>
             <h2>Commission a Film or Commercial</h2>
             <p className="muted-sm" style={{ marginTop: 8 }}>
-              Send your treatment, track, or product brief. Directors Jeremy H. &amp; Zakei A. reply within 24–48 hours.
+              Send your treatment, track, or product brief. Our production team replies within 24–48 hours.
             </p>
             <p className="mono-sm" style={{ marginTop: 14 }}>
               <Mail size={14} style={{ verticalAlign: 'middle', marginRight: 6 }} />

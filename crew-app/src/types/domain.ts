@@ -152,10 +152,39 @@ export interface Scene {
   updatedAt: string;
 }
 
+export interface ProductionLineOption {
+  id: UUID;
+  name: string;
+  color: string;
+}
+
+export interface BlanketTemplateItem {
+  id: UUID;
+  production: string;
+  track: string;
+  task: string;
+  important: boolean;
+  status: TaskStatus;
+  category: RoadmapCategory;
+  department: Department;
+}
+
+export interface BlanketTemplate {
+  id: UUID;
+  name: string;
+  description: string;
+  items: BlanketTemplateItem[];
+  updatedAt: string;
+}
+
 export interface RoadmapItem {
   id: UUID;
   projectId: UUID;
+  month: string; // e.g. 'Dec 2026', 'Jan 2027'
+  production: string; // e.g. 'Immortal Vault', 'KnightHawk', 'Steinmetz Pictures'
+  track: string; // e.g. 'Socials', 'Misc', 'Audio Drama', 'Animation', 'Live Action Shorts', 'Docs'
   title: string;
+  important: boolean;
   category: RoadmapCategory;
   department: Department;
   linkedSceneId: UUID | null;
@@ -280,6 +309,10 @@ export interface WorkspaceSnapshot {
   projects: Project[];
   revisions: ScriptRevision[];
   scenes: Scene[];
+  months: string[];
+  productions: ProductionLineOption[];
+  tracks: string[];
+  blanketTemplates: BlanketTemplate[];
   roadmapItems: RoadmapItem[];
   locks: Record<UUID, SceneLock>;
   breakdowns: BreakdownItem[];

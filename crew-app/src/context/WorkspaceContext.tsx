@@ -46,59 +46,52 @@ const WorkspaceContext = createContext<WorkspaceContextValue | null>(null);
 
 export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [snapshot, setSnapshot] = useState<WorkspaceSnapshot | null>(null);
+  const snapshotRef = useRef<WorkspaceSnapshot | null>(null);
   const [syncStatus, setSyncStatus] = useState<SyncStatus>({
     mode: syncAdapter.mode,
     connected: true,
     lastSyncedAt: null,
     pendingWrites: 0,
   });
-  const saveTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     let mounted = true;
     syncAdapter.load(createSeedWorkspace).then((loaded) => {
       if (!mounted) return;
+      snapshotRef.current = loaded;
       setSnapshot(loaded);
       setSyncStatus((s) => ({ ...s, lastSyncedAt: loaded.updatedAt }));
     });
     const unsubscribe = syncAdapter.subscribe((incoming) => {
+      snapshotRef.current = incoming;
       setSnapshot(incoming);
       setSyncStatus((s) => ({ ...s, lastSyncedAt: incoming.updatedAt }));
     });
     return () => {
       mounted = false;
       unsubscribe();
-      if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
     };
   }, []);
 
-  const persist = useCallback((next: WorkspaceSnapshot) => {
-    setSyncStatus((s) => ({ ...s, pendingWrites: s.pendingWrites + 1 }));
-    if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
-    saveTimerRef.current = window.setTimeout(async () => {
-      await syncAdapter.save(next);
+  // Write synchronously to localStorage/BroadcastChannel on every mutation so reloads never lose edits
+  const mutateSnapshot = useCallback(
+    (updater: (prev: WorkspaceSnapshot) => WorkspaceSnapshot) => {
+      const current = snapshotRef.current;
+      if (!current) return;
+      const stamped: WorkspaceSnapshot = {
+        ...updater(current),
+        updatedAt: nowIso(),
+      };
+      snapshotRef.current = stamped;
+      setSnapshot(stamped);
+      void syncAdapter.save(stamped);
       setSyncStatus((s) => ({
         ...s,
         pendingWrites: 0,
-        lastSyncedAt: next.updatedAt,
+        lastSyncedAt: stamped.updatedAt,
       }));
-    }, 80);
-  }, []);
-
-  const mutateSnapshot = useCallback(
-    (updater: (prev: WorkspaceSnapshot) => WorkspaceSnapshot) => {
-      setSnapshot((prev) => {
-        if (!prev) return prev;
-        const updated = updater(prev);
-        const stamped: WorkspaceSnapshot = {
-          ...updated,
-          updatedAt: nowIso(),
-        };
-        persist(stamped);
-        return stamped;
-      });
     },
-    [persist]
+    []
   );
 
   const setActiveCrew = useCallback(
@@ -166,17 +159,18 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const claimSceneLock = useCallback(
     (sceneId: UUID): { ok: boolean; lock?: SceneLock } => {
-      if (!snapshot) return { ok: false };
-      const existing = snapshot.locks[sceneId];
+      const current = snapshotRef.current;
+      if (!current) return { ok: false };
+      const existing = current.locks[sceneId];
       const now = Date.now();
       if (
         existing &&
         new Date(existing.expiresAt).getTime() > now &&
-        existing.lockedByCrewId !== snapshot.activeCrewId
+        existing.lockedByCrewId !== current.activeCrewId
       ) {
         return { ok: false, lock: existing };
       }
-      const me = snapshot.crew.find((c) => c.id === snapshot.activeCrewId) ?? snapshot.crew[0];
+      const me = current.crew.find((c) => c.id === current.activeCrewId) ?? current.crew[0];
       const nextLock: SceneLock = {
         sceneId,
         lockedByCrewId: me.id,
@@ -190,7 +184,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       }));
       return { ok: true, lock: nextLock };
     },
-    [snapshot, mutateSnapshot]
+    [mutateSnapshot]
   );
 
   const releaseSceneLock = useCallback(
@@ -206,6 +200,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const resetDemoData = useCallback(async () => {
     const fresh = await syncAdapter.reset(createSeedWorkspace);
+    snapshotRef.current = fresh;
     setSnapshot(fresh);
   }, []);
 
