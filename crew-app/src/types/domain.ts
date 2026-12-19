@@ -16,6 +16,16 @@ export type TaskStatus = 'not-started' | 'in-progress' | 'done';
 
 export type ScheduleLaneId = 'week-1' | 'week-2' | 'week-3' | 'week-4';
 
+export type RoadmapCategory =
+  | 'Shoot Day'
+  | 'Locations'
+  | 'Props & Art'
+  | 'Social Media'
+  | 'Casting & Crew'
+  | 'Camera & G&E'
+  | 'Post & VFX'
+  | 'Admin';
+
 export type BreakdownCategory =
   | 'Cast'
   | 'Extras'
@@ -142,6 +152,23 @@ export interface Scene {
   updatedAt: string;
 }
 
+export interface RoadmapItem {
+  id: UUID;
+  projectId: UUID;
+  title: string;
+  category: RoadmapCategory;
+  department: Department;
+  linkedSceneId: UUID | null;
+  scheduleLane: ScheduleLaneId;
+  scheduleOrder: number;
+  scheduledDate: string; // YYYY-MM-DD
+  status: TaskStatus;
+  assignedCrewIds: UUID[];
+  assignedRole: string;
+  notes: string;
+  updatedAt: string;
+}
+
 export interface SceneLock {
   sceneId: UUID;
   lockedByCrewId: UUID;
@@ -166,6 +193,8 @@ export interface CrewTask {
   id: UUID;
   projectId: UUID;
   sceneId: UUID | null;
+  roadmapItemId?: UUID | null;
+  category?: RoadmapCategory;
   title: string;
   department: Department;
   assigneeId: UUID | null;
@@ -251,6 +280,7 @@ export interface WorkspaceSnapshot {
   projects: Project[];
   revisions: ScriptRevision[];
   scenes: Scene[];
+  roadmapItems: RoadmapItem[];
   locks: Record<UUID, SceneLock>;
   breakdowns: BreakdownItem[];
   tasks: CrewTask[];

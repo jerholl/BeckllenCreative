@@ -365,7 +365,7 @@ export const StudioHomeView: React.FC<StudioHomeViewProps> = ({ onOpenTool }) =>
             </p>
             <div className="inline-controls" style={{ marginTop: 18 }}>
               <button type="button" className="btn-accent" onClick={() => onOpenTool('schedule')}>
-                Open Production Schedule <ArrowRight size={15} />
+                Open Monthly Roadmap <ArrowRight size={15} />
               </button>
               <button type="button" className="btn-ghost-sm" onClick={() => onOpenTool('storyboard')}>
                 <Play size={14} /> Launch Storyboard Studio
@@ -425,9 +425,9 @@ export const StudioHomeView: React.FC<StudioHomeViewProps> = ({ onOpenTool }) =>
         </div>
         <div className="tool-launch-grid">
           <button type="button" className="tool-launch-card" onClick={() => onOpenTool('schedule')}>
-            <span className="mono-badge">01 • Schedule</span>
-            <strong>Stripboard &amp; Monthly Rotation</strong>
-            <small>Week 1–4 lanes, crew shifts &amp; live scene locks</small>
+            <span className="mono-badge">01 • Roadmap</span>
+            <strong>Monthly Production &amp; Crew Board</strong>
+            <small>Social posts, props, locations, shoot prep &amp; crew shifts</small>
           </button>
           <button type="button" className="tool-launch-card" onClick={() => onOpenTool('todos')}>
             <span className="mono-badge">02 • Tasks</span>

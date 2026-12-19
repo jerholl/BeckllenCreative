@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { CheckCircle2, Circle, Plus, Trash2 } from 'lucide-react';
 import { useWorkspace } from '../context/WorkspaceContext';
-import { CrewTask, Department, UUID } from '../types/domain';
+import { CrewTask, Department, RoadmapCategory, UUID } from '../types/domain';
 import { newUuid, nowIso } from '../utils/id';
 
 const DEPARTMENTS: Department[] = [
@@ -15,17 +15,28 @@ const DEPARTMENTS: Department[] = [
   'Post & Sound',
 ];
 
+const TASK_CATEGORIES: RoadmapCategory[] = [
+  'Social Media',
+  'Props & Art',
+  'Locations',
+  'Shoot Day',
+  'Camera & G&E',
+  'Casting & Crew',
+  'Post & VFX',
+  'Admin',
+];
+
 export const TodoModule: React.FC = () => {
-  const { snapshot, activeProject, projectScenes, projectTasks, mutateSnapshot } = useWorkspace();
+  const { snapshot, activeProject, projectTasks, mutateSnapshot } = useWorkspace();
 
   const [filterDept, setFilterDept] = useState<Department | 'ALL'>('ALL');
+  const [filterCategory, setFilterCategory] = useState<RoadmapCategory | 'ALL'>('ALL');
   const [filterAssignee, setFilterAssignee] = useState<UUID | 'ALL'>('ALL');
-  const [filterScene, setFilterScene] = useState<UUID | 'ALL'>('ALL');
   const [filterState, setFilterState] = useState<'all' | 'open' | 'done'>('all');
 
   const [title, setTitle] = useState('');
-  const [department, setDepartment] = useState<Department>('Direction');
-  const [sceneId, setSceneId] = useState<UUID | ''>('');
+  const [category, setCategory] = useState<RoadmapCategory>('Social Media');
+  const [department, setDepartment] = useState<Department>('Production');
   const [assigneeId, setAssigneeId] = useState<UUID | ''>('');
   const [dueDate, setDueDate] = useState('2026-12-21');
   const [priority, setPriority] = useState<CrewTask['priority']>('medium');
@@ -36,14 +47,14 @@ export const TodoModule: React.FC = () => {
     return projectTasks
       .filter((t) => {
         if (filterDept !== 'ALL' && t.department !== filterDept) return false;
+        if (filterCategory !== 'ALL' && (t.category ?? 'Admin') !== filterCategory) return false;
         if (filterAssignee !== 'ALL' && t.assigneeId !== filterAssignee) return false;
-        if (filterScene !== 'ALL' && t.sceneId !== filterScene) return false;
         if (filterState === 'open' && t.completed) return false;
         if (filterState === 'done' && !t.completed) return false;
         return true;
       })
       .sort((a, b) => Number(a.completed) - Number(b.completed) || a.dueDate.localeCompare(b.dueDate));
-  }, [projectTasks, filterDept, filterAssignee, filterScene, filterState]);
+  }, [projectTasks, filterDept, filterCategory, filterAssignee, filterState]);
 
   if (!activeProject) return null;
 
@@ -58,7 +69,8 @@ export const TodoModule: React.FC = () => {
         {
           id: newUuid(),
           projectId: activeProject.id,
-          sceneId: sceneId || null,
+          sceneId: null,
+          category,
           title: title.trim(),
           department,
           assigneeId: assigneeId || null,
@@ -96,10 +108,16 @@ export const TodoModule: React.FC = () => {
           <div>
             <h2>Crew To-Do List ({openCount} Open / {projectTasks.length} Total)</h2>
             <p className="muted-sm">
-              Track department deliverables tied to scenes, crew assignees, and shoot due dates.
+              Track operational tasks across social media drops, props, locations, permits, camera prep, and post-production.
             </p>
           </div>
           <div className="inline-controls">
+            <select className="select-sm" value={filterCategory} onChange={(e) => setFilterCategory(e.target.value as RoadmapCategory | 'ALL')}>
+              <option value="ALL">All Categories</option>
+              {TASK_CATEGORIES.map((c) => (
+                <option key={c} value={c}>{c}</option>
+              ))}
+            </select>
             <select className="select-sm" value={filterDept} onChange={(e) => setFilterDept(e.target.value as Department | 'ALL')}>
               <option value="ALL">All Departments</option>
               {DEPARTMENTS.map((d) => (
@@ -110,12 +128,6 @@ export const TodoModule: React.FC = () => {
               <option value="ALL">All Crew</option>
               {crew.map((c) => (
                 <option key={c.id} value={c.id}>{c.name}</option>
-              ))}
-            </select>
-            <select className="select-sm" value={filterScene} onChange={(e) => setFilterScene(e.target.value)}>
-              <option value="ALL">All Scenes</option>
-              {projectScenes.map((s) => (
-                <option key={s.id} value={s.id}>SC {s.sceneNumber}</option>
               ))}
             </select>
             <select className="select-sm" value={filterState} onChange={(e) => setFilterState(e.target.value as 'all' | 'open' | 'done')}>
@@ -129,14 +141,13 @@ export const TodoModule: React.FC = () => {
         <form className="add-line-bar" onSubmit={addTask}>
           <input
             style={{ flex: 2, minWidth: 200 }}
-            placeholder="New crew task (e.g. Rig wire-fly support on miniature bridge)..."
+            placeholder="New task (e.g. Post BTS teaser reel, Lock Pier 14 permit, Paint brass prop)..."
             value={title}
             onChange={(e) => setTitle(e.target.value)}
           />
-          <select value={sceneId} onChange={(e) => setSceneId(e.target.value)}>
-            <option value="">General / All Scenes</option>
-            {projectScenes.map((s) => (
-              <option key={s.id} value={s.id}>SC {s.sceneNumber}</option>
+          <select value={category} onChange={(e) => setCategory(e.target.value as RoadmapCategory)}>
+            {TASK_CATEGORIES.map((c) => (
+              <option key={c} value={c}>{c}</option>
             ))}
           </select>
           <select value={department} onChange={(e) => setDepartment(e.target.value as Department)}>
@@ -167,7 +178,7 @@ export const TodoModule: React.FC = () => {
               <tr>
                 <th>Done</th>
                 <th>Task</th>
-                <th>Scene</th>
+                <th>Category</th>
                 <th>Department</th>
                 <th>Assignee</th>
                 <th>Due Date</th>
@@ -176,60 +187,57 @@ export const TodoModule: React.FC = () => {
               </tr>
             </thead>
             <tbody>
-              {filteredTasks.map((task) => {
-                const sc = projectScenes.find((s) => s.id === task.sceneId);
-                return (
-                  <tr key={task.id} className={task.completed ? 'row-done' : ''}>
-                    <td>
-                      <button
-                        type="button"
-                        className="check-toggle"
-                        aria-label={task.completed ? 'Mark incomplete' : 'Mark complete'}
-                        onClick={() => updateTask(task.id, { completed: !task.completed })}
-                      >
-                        {task.completed ? (
-                          <CheckCircle2 size={18} style={{ color: '#38e8c6' }} />
-                        ) : (
-                          <Circle size={18} style={{ color: '#94a3b8' }} />
-                        )}
-                      </button>
-                    </td>
-                    <td>
-                      <span className={task.completed ? 'task-title-done' : ''}>{task.title}</span>
-                    </td>
-                    <td className="mono-sm">{sc ? `SC ${sc.sceneNumber}` : 'General'}</td>
-                    <td><span className="mono-badge">{task.department}</span></td>
-                    <td>
-                      <select
-                        className="select-xs"
-                        value={task.assigneeId ?? ''}
-                        onChange={(e) => updateTask(task.id, { assigneeId: e.target.value || null })}
-                      >
-                        <option value="">Unassigned</option>
-                        {crew.map((c) => (
-                          <option key={c.id} value={c.id}>{c.name}</option>
-                        ))}
-                      </select>
-                    </td>
-                    <td>
-                      <input
-                        type="date"
-                        className="cell-input mono-sm"
-                        value={task.dueDate}
-                        onChange={(e) => updateTask(task.id, { dueDate: e.target.value })}
-                      />
-                    </td>
-                    <td>
-                      <span className={`prio-pill prio-${task.priority}`}>{task.priority}</span>
-                    </td>
-                    <td>
-                      <button type="button" className="icon-btn" onClick={() => deleteTask(task.id)}>
-                        <Trash2 size={13} />
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })}
+              {filteredTasks.map((task) => (
+                <tr key={task.id} className={task.completed ? 'row-done' : ''}>
+                  <td>
+                    <button
+                      type="button"
+                      className="check-toggle"
+                      aria-label={task.completed ? 'Mark incomplete' : 'Mark complete'}
+                      onClick={() => updateTask(task.id, { completed: !task.completed })}
+                    >
+                      {task.completed ? (
+                        <CheckCircle2 size={18} style={{ color: '#38e8c6' }} />
+                      ) : (
+                        <Circle size={18} style={{ color: '#94a3b8' }} />
+                      )}
+                    </button>
+                  </td>
+                  <td>
+                    <span className={task.completed ? 'task-title-done' : ''}>{task.title}</span>
+                  </td>
+                  <td><span className="mono-badge">{task.category ?? 'Admin'}</span></td>
+                  <td><span className="mono-badge">{task.department}</span></td>
+                  <td>
+                    <select
+                      className="select-xs"
+                      value={task.assigneeId ?? ''}
+                      onChange={(e) => updateTask(task.id, { assigneeId: e.target.value || null })}
+                    >
+                      <option value="">Unassigned</option>
+                      {crew.map((c) => (
+                        <option key={c.id} value={c.id}>{c.name}</option>
+                      ))}
+                    </select>
+                  </td>
+                  <td>
+                    <input
+                      type="date"
+                      className="cell-input mono-sm"
+                      value={task.dueDate}
+                      onChange={(e) => updateTask(task.id, { dueDate: e.target.value })}
+                    />
+                  </td>
+                  <td>
+                    <span className={`prio-pill prio-${task.priority}`}>{task.priority}</span>
+                  </td>
+                  <td>
+                    <button type="button" className="icon-btn" onClick={() => deleteTask(task.id)}>
+                      <Trash2 size={13} />
+                    </button>
+                  </td>
+                </tr>
+              ))}
               {filteredTasks.length === 0 && (
                 <tr>
                   <td colSpan={8} className="muted-sm" style={{ textAlign: 'center', padding: 24 }}>

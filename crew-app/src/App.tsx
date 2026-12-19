@@ -25,7 +25,7 @@ type TabKey = 'home' | 'schedule' | 'todos' | 'screenplay' | 'breakdown' | 'stor
 
 const TABS: Array<{ key: TabKey; label: string; icon: React.ReactNode }> = [
   { key: 'home', label: 'Studio Showcase', icon: <Sparkles size={16} /> },
-  { key: 'schedule', label: 'Schedule & Rotation', icon: <CalendarClock size={16} /> },
+  { key: 'schedule', label: 'Monthly Roadmap', icon: <CalendarClock size={16} /> },
   { key: 'todos', label: 'Crew To-Do List', icon: <CheckSquare size={16} /> },
   { key: 'screenplay', label: 'Screenplay PDFs', icon: <FileText size={16} /> },
   { key: 'breakdown', label: 'Script Breakdown', icon: <Layers size={16} /> },

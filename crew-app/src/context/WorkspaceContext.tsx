@@ -7,6 +7,7 @@ import {
   CrewMember,
   CrewTask,
   Project,
+  RoadmapItem,
   SavedPose,
   Scene,
   SceneLock,
@@ -23,6 +24,7 @@ interface WorkspaceContextValue {
   activeProject: Project | null;
   activeCrew: CrewMember | null;
   projectScenes: Scene[];
+  projectRoadmapItems: RoadmapItem[];
   projectRevisions: ScriptRevision[];
   projectBreakdowns: BreakdownItem[];
   projectTasks: CrewTask[];
@@ -220,6 +222,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       activeProject,
       activeCrew,
       projectScenes: (snapshot?.scenes ?? []).filter((s) => s.projectId === pid),
+      projectRoadmapItems: (snapshot?.roadmapItems ?? []).filter((r) => r.projectId === pid),
       projectRevisions: (snapshot?.revisions ?? [])
         .filter((r) => r.projectId === pid)
         .sort((a, b) => b.versionNumber - a.versionNumber),
