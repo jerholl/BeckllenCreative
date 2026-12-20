@@ -81,6 +81,7 @@ function trackToCategory(track: string): RoadmapCategory {
 
 function trackToDept(track: string): Department {
   const t = track.toLowerCase();
+  if (t.includes('podcast')) return 'Podcast';
   if (t.includes('prop')) return 'Art & Fabrication';
   if (t.includes('anim')) return 'Stop-Motion';
   if (t.includes('short')) return 'Direction';

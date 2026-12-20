@@ -13,6 +13,7 @@ const DEPARTMENTS: Department[] = [
   'Wardrobe & HMU',
   'Production',
   'Post & Sound',
+  'Podcast',
 ];
 
 const TASK_CATEGORIES: RoadmapCategory[] = [

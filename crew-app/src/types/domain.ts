@@ -8,7 +8,8 @@ export type Department =
   | '3D / VFX'
   | 'Wardrobe & HMU'
   | 'Production'
-  | 'Post & Sound';
+  | 'Post & Sound'
+  | 'Podcast';
 
 export type FilmMedium = 'Live-Action' | 'Stop-Motion' | '3D CG' | 'Hybrid';
 
