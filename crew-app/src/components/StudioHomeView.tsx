@@ -110,7 +110,7 @@ export const StudioHomeView: React.FC<StudioHomeViewProps> = ({ onOpenTool }) =>
     {
       id: 'budget',
       tag: '07 • Budget',
-      title: 'Movie Magic Budget',
+      title: 'Budget',
       description: 'Account-coded budget lines, OT/fringe toggles, actuals variance & CSV export.',
       stat: `$${Math.round(estimatedBudget).toLocaleString()} est.`,
       icon: <DollarSign size={18} />,

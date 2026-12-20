@@ -615,6 +615,14 @@ textarea:focus {
   font-family: var(--font-mono);
   margin: 12px 0;
   user-select: text;
+  cursor: text;
+}
+
+.script-mark {
+  color: var(--ink);
+  border-bottom: 2px solid var(--accent);
+  border-radius: 3px;
+  padding: 1px 3px;
 }
 
 .script-sheet-heading {

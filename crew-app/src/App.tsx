@@ -11,6 +11,8 @@ import {
   Plus,
   RotateCcw,
   Timer,
+  Trash2,
+  UserCheck,
 } from 'lucide-react';
 import { BreakdownModule } from './components/BreakdownModule';
 import { BudgetModule } from './components/BudgetModule';
@@ -35,7 +37,7 @@ const TABS: Array<{ key: TabKey; label: string; icon: React.ReactNode }> = [
   { key: 'screenplay', label: 'Screenplay PDFs', icon: <FileText size={16} /> },
   { key: 'breakdown', label: 'Script Breakdown', icon: <Layers size={16} /> },
   { key: 'storyboard', label: 'Storyboard Studio', icon: <Clapperboard size={16} /> },
-  { key: 'budget', label: 'Movie Magic Budget', icon: <DollarSign size={16} /> },
+  { key: 'budget', label: 'Budget', icon: <DollarSign size={16} /> },
   { key: 'sprints', label: 'Time Sprint', icon: <Timer size={16} /> },
 ];
 
@@ -52,6 +54,7 @@ const WorkspaceShell: React.FC = () => {
     activeProject,
     setActiveProject,
     createProject,
+    deleteProject,
     resetDemoData,
   } = useWorkspace();
 
@@ -185,13 +188,31 @@ const WorkspaceShell: React.FC = () => {
             >
               {snapshot.projects.map((p) => (
                 <option key={p.id} value={p.id}>
-                  {p.code} — {p.title} ({p.fps} FPS)
+                  {p.code} — {p.title}
                 </option>
               ))}
             </select>
             <button type="button" className="btn-ghost-sm" onClick={() => setShowNewProj((v) => !v)}>
               <Plus size={14} /> New Film
             </button>
+            {snapshot.projects.length > 1 && (
+              <button
+                type="button"
+                className="btn-ghost-sm"
+                title={`Delete ${activeProject.title}`}
+                onClick={() => {
+                  if (
+                    window.confirm(
+                      `Delete "${activeProject.code} — ${activeProject.title}" and all of its scenes, breakdowns, storyboards, and budget lines?`
+                    )
+                  ) {
+                    deleteProject(activeProject.id);
+                  }
+                }}
+              >
+                <Trash2 size={14} />
+              </button>
+            )}
             {showNewProj && (
               <form className="inline-controls" onSubmit={handleCreateProject}>
                 <input
@@ -219,14 +240,6 @@ const WorkspaceShell: React.FC = () => {
                   <option value="Stop-Motion">Stop-Motion</option>
                   <option value="3D CG">3D CG</option>
                   <option value="Hybrid">Hybrid</option>
-                </select>
-                <select
-                  className="select-sm"
-                  value={newProjFps}
-                  onChange={(e) => setNewProjFps(Number(e.target.value) as 12 | 24)}
-                >
-                  <option value={24}>24 FPS</option>
-                  <option value={12}>12 FPS</option>
                 </select>
                 <button type="submit" className="btn-accent">Create</button>
               </form>
@@ -257,47 +270,21 @@ const WorkspaceShell: React.FC = () => {
             })()}
             <button
               type="button"
-              className="sync-pill sync-pill-btn"
+              className="btn-ghost-sm"
               onClick={() => setShowSyncModal(true)}
-              title="Crew Sign-In & Supabase Cloud Sync"
+              title="Crew account & studio backup"
             >
-              <span
-                className="sync-dot"
-                style={{
-                  background:
-                    syncStatus.mode === 'remote'
-                      ? syncStatus.connected
-                        ? 'var(--teal)'
-                        : '#f59e0b'
-                      : syncStatus.needsWorkspaceJoin
-                      ? '#f59e0b'
-                      : 'var(--accent)',
-                }}
-              />
+              <UserCheck size={14} />
               {syncStatus.mode === 'remote'
-                ? syncStatus.connected
-                  ? `Cloud Synced • ${syncStatus.crewName || syncStatus.userEmail}`
-                  : 'Cloud Sync Error'
+                ? syncStatus.crewName || syncStatus.userEmail || 'Crew Account'
                 : syncStatus.needsWorkspaceJoin
                 ? 'Finish Studio Join'
-                : 'Crew Sign In / Sync'}
+                : 'Crew Sign In'}
             </button>
           </div>
         </header>
 
         <main className="studio-content">
-          {activeTab !== 'home' && syncStatus.mode === 'local' && (
-            <div className="sync-nag-bar">
-              <span>
-                {syncStatus.needsWorkspaceJoin
-                  ? `Signed in as ${syncStatus.userEmail} — enter the Studio Invite Code to unlock Cloud Sync.`
-                  : 'Saving locally in this browser only — sign in with your crew account to save & sync across all browsers.'}
-              </span>
-              <button type="button" className="btn-accent" onClick={() => setShowSyncModal(true)}>
-                {syncStatus.needsWorkspaceJoin ? 'Enter Invite Code' : 'Crew Sign In'}
-              </button>
-            </div>
-          )}
           {activeTab === 'home' && <StudioHomeView onOpenTool={(t) => navigateTab(t)} />}
           {activeTab === 'schedule' && <ScheduleModule />}
           {activeTab === 'todos' && <TodoModule />}

@@ -36,7 +36,10 @@ function fmtUsd(val: number): string {
 
 export const BudgetModule: React.FC = () => {
   const {
+    snapshot,
     activeProject,
+    setActiveProject,
+    deleteProject,
     projectBudgetAccounts,
     projectBudgetLines,
     projectBreakdowns,
@@ -80,7 +83,20 @@ export const BudgetModule: React.FC = () => {
     };
   }, [projectBudgetLines, breakdownCountsByCategory]);
 
-  if (!activeProject) return null;
+  if (!activeProject || !snapshot) return null;
+
+  const projects = snapshot.projects;
+
+  function handleDeleteProject() {
+    if (!activeProject || projects.length <= 1) return;
+    if (
+      window.confirm(
+        `Delete project "${activeProject.code} — ${activeProject.title}" and all of its budget lines, scenes, breakdowns, and storyboards?`
+      )
+    ) {
+      deleteProject(activeProject.id);
+    }
+  }
 
   function updateLine(id: UUID, patch: Partial<BudgetLineItem>) {
     const ts = nowIso();
@@ -200,14 +216,39 @@ export const BudgetModule: React.FC = () => {
       <div className="panel-card">
         <div className="panel-header-row">
           <div>
-            <h2>Movie Magic-Style Production Budget</h2>
+            <h2>Budget</h2>
             <p className="muted-sm">
               Account-coded Above-the-Line, Production, Post, and Contingency lines. Link any line to Script Breakdown counts for live quantity rollups.
             </p>
           </div>
-          <button type="button" className="btn-ghost-sm" onClick={handleExportCsv}>
-            <Download size={14} /> Export Budget CSV
-          </button>
+          <div className="inline-controls" style={{ flexWrap: 'wrap' }}>
+            <select
+              className="select-sm"
+              aria-label="Budget project"
+              value={activeProject.id}
+              onChange={(e) => setActiveProject(e.target.value)}
+            >
+              {projects.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.code} — {p.title}
+                </option>
+              ))}
+            </select>
+            {projects.length > 1 && (
+              <button
+                type="button"
+                className="btn-ghost-sm"
+                style={{ color: '#fca5a5', borderColor: 'rgba(239,68,68,0.4)' }}
+                onClick={handleDeleteProject}
+                title="Delete selected project"
+              >
+                <Trash2 size={14} /> Delete Project
+              </button>
+            )}
+            <button type="button" className="btn-ghost-sm" onClick={handleExportCsv}>
+              <Download size={14} /> Export Budget CSV
+            </button>
+          </div>
         </div>
 
         <div className="add-line-bar">

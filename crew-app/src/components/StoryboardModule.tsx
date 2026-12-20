@@ -38,6 +38,7 @@ import {
   drawMannequin,
   JOINT_KEYS,
   scaleMannequinFigure,
+  SIMPLE_JOINT_KEYS,
 } from '../utils/mannequin';
 import {
   CLIPART_BACKGROUNDS,
@@ -484,7 +485,7 @@ export const StoryboardModule: React.FC = () => {
       let bestDist = 28 / effectiveZoom;
       let hit: { figureId: UUID; joint: JointKey } | null = null;
       for (const fig of activeFrame.mannequins) {
-        for (const key of JOINT_KEYS) {
+        for (const key of SIMPLE_JOINT_KEYS) {
           const jx = fig.joints[key].x * CANVAS_W;
           const jy = fig.joints[key].y * CANVAS_H;
           const d = Math.hypot(jx - scenePt.x, jy - scenePt.y);

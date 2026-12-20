@@ -19,6 +19,25 @@ export const JOINT_KEYS: JointKey[] = [
   'rAnkle',
 ];
 
+export const SIMPLE_JOINT_KEYS: JointKey[] = [
+  'head',
+  'neck',
+  'pelvis',
+  'lWrist',
+  'rWrist',
+  'lAnkle',
+  'rAnkle',
+];
+
+export const SIMPLE_BONE_PAIRS: Array<[JointKey, JointKey]> = [
+  ['head', 'neck'],
+  ['neck', 'pelvis'],
+  ['neck', 'lWrist'],
+  ['neck', 'rWrist'],
+  ['pelvis', 'lAnkle'],
+  ['pelvis', 'rAnkle'],
+];
+
 export const BONE_PAIRS: Array<[JointKey, JointKey]> = [
   ['head', 'neck'],
   ['neck', 'pelvis'],
@@ -170,7 +189,7 @@ export function drawMannequin(
     ctx.strokeStyle = fig.color;
     ctx.globalAlpha = 0.26;
     ctx.lineWidth = Math.max(4, Math.min(28, torsoPx * 0.16));
-    for (const [a, b] of BONE_PAIRS) {
+    for (const [a, b] of SIMPLE_BONE_PAIRS) {
       if (a === 'head' && b === 'neck') continue;
       const pa = pt(a);
       const pb = pt(b);
@@ -186,7 +205,7 @@ export function drawMannequin(
   ctx.strokeStyle = fig.color;
   ctx.lineWidth = Math.max(1.4, Math.min(4.2, (fig.wireframe ? 2.2 : 2.8) * Math.sqrt(figScale)));
   ctx.lineCap = 'round';
-  for (const [a, b] of BONE_PAIRS) {
+  for (const [a, b] of SIMPLE_BONE_PAIRS) {
     const pa = pt(a);
     const pb = pt(b);
     ctx.beginPath();
@@ -209,9 +228,9 @@ export function drawMannequin(
   ctx.lineWidth = 2;
   ctx.stroke();
 
-  // Joint handles
+  // Joint handles (7 simple points: head, shoulders/neck, hips/pelvis, hands, feet)
   const jointScale = Math.max(0.65, Math.min(1.25, Math.sqrt(figScale)));
-  for (const key of JOINT_KEYS) {
+  for (const key of SIMPLE_JOINT_KEYS) {
     const p = pt(key);
     const isSelected = selectedJoint?.figureId === fig.id && selectedJoint?.joint === key;
     const radius = (isSelected ? 7 : interactive ? 5 : 3.2) * jointScale;

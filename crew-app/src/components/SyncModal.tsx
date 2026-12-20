@@ -288,13 +288,13 @@ export const SyncModal: React.FC<SyncModalProps> = ({ onClose }) => {
       <div className="sprint-modal-card sync-modal-wide" onClick={(e) => e.stopPropagation()}>
         <div className="panel-header-row">
           <div>
-            <span className="mono-badge">BECKLLEN CLOUD &amp; CREW ACCESS</span>
+            <span className="mono-badge">BECKLLEN CREW ACCESS &amp; BACKUP</span>
             <h3 style={{ marginTop: 6 }}>
               {syncStatus.mode === 'remote'
-                ? `Cloud Synced • ${syncStatus.crewName || syncStatus.userEmail}`
+                ? `Crew Account — ${syncStatus.crewName || syncStatus.userEmail}`
                 : syncStatus.needsWorkspaceJoin
                 ? 'Verify Studio Invite Code'
-                : 'Crew Sign-In & Cross-Browser Sync'}
+                : 'Crew Sign-In & Studio Backup'}
             </h3>
           </div>
           <button type="button" className="icon-btn" aria-label="Close" onClick={onClose}>

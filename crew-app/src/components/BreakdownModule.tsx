@@ -1,7 +1,7 @@
-import React, { useMemo, useState } from 'react';
-import { Download, Plus, Printer, Tag, Trash2 } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Download, Plus, Printer, Tag, Trash2, X } from 'lucide-react';
 import { useWorkspace } from '../context/WorkspaceContext';
-import { BreakdownCategory, UUID } from '../types/domain';
+import { BreakdownCategory, BreakdownItem, UUID } from '../types/domain';
 import { downloadCsv } from '../utils/csvExport';
 import { newUuid, nowIso } from '../utils/id';
 
@@ -27,6 +27,61 @@ const CATEGORY_COLORS: Record<BreakdownCategory, string> = {
   Notes: '#94a3b8',
 };
 
+function renderHighlightedScript(text: string, items: BreakdownItem[]): React.ReactNode {
+  const candidates = items
+    .map((item) => ({
+      phrase: (item.selectedText || item.label || '').trim(),
+      item,
+    }))
+    .filter((c) => c.phrase.length >= 2)
+    .sort((a, b) => b.phrase.length - a.phrase.length);
+
+  if (candidates.length === 0 || !text) return text;
+
+  const lowerText = text.toLowerCase();
+  const spans: Array<{ start: number; end: number; item: BreakdownItem }> = [];
+
+  for (const { phrase, item } of candidates) {
+    const lowerPhrase = phrase.toLowerCase();
+    let idx = lowerText.indexOf(lowerPhrase);
+    while (idx !== -1) {
+      const end = idx + phrase.length;
+      const overlaps = spans.some((s) => !(end <= s.start || idx >= s.end));
+      if (!overlaps) {
+        spans.push({ start: idx, end, item });
+      }
+      idx = lowerText.indexOf(lowerPhrase, end);
+    }
+  }
+
+  if (spans.length === 0) return text;
+  spans.sort((a, b) => a.start - b.start);
+
+  const out: React.ReactNode[] = [];
+  let cursor = 0;
+  spans.forEach((span, i) => {
+    if (span.start > cursor) {
+      out.push(text.slice(cursor, span.start));
+    }
+    const color = CATEGORY_COLORS[span.item.category];
+    out.push(
+      <mark
+        key={`${span.item.id}-${span.start}-${i}`}
+        className="script-mark"
+        style={{ backgroundColor: `${color}2b`, borderBottomColor: color }}
+        title={`${span.item.category}: ${span.item.label}`}
+      >
+        {text.slice(span.start, span.end)}
+      </mark>
+    );
+    cursor = span.end;
+  });
+  if (cursor < text.length) {
+    out.push(text.slice(cursor));
+  }
+  return out;
+}
+
 export const BreakdownModule: React.FC = () => {
   const {
     activeProject,
@@ -45,9 +100,41 @@ export const BreakdownModule: React.FC = () => {
   const [newCategory, setNewCategory] = useState<BreakdownCategory>('Props');
   const [newQty, setNewQty] = useState(1);
   const [newNotes, setNewNotes] = useState('');
+  const scriptSheetRef = useRef<HTMLDivElement | null>(null);
 
   const activeScene =
     projectScenes.find((s) => s.id === selectedSceneId) ?? projectScenes[0] ?? null;
+
+  function captureTextSelection() {
+    const sel = window.getSelection();
+    if (!sel || sel.isCollapsed) return;
+    const sheetEl = scriptSheetRef.current;
+    if (!sheetEl) return;
+    const inSheet =
+      (sel.anchorNode && sheetEl.contains(sel.anchorNode)) ||
+      (sel.focusNode && sheetEl.contains(sel.focusNode));
+    if (!inSheet) return;
+    const text = sel.toString().trim();
+    if (text) {
+      setSelectedSnippet(text);
+      setNewLabel(text.slice(0, 48));
+    }
+  }
+
+  useEffect(() => {
+    const onSelectionChange = () => {
+      captureTextSelection();
+    };
+    const onPointerUpGlobal = () => {
+      captureTextSelection();
+    };
+    document.addEventListener('selectionchange', onSelectionChange);
+    window.addEventListener('mouseup', onPointerUpGlobal);
+    return () => {
+      document.removeEventListener('selectionchange', onSelectionChange);
+      window.removeEventListener('mouseup', onPointerUpGlobal);
+    };
+  }, [activeScene?.id]);
 
   const sceneItems = useMemo(
     () => projectBreakdowns.filter((b) => b.sceneId === activeScene?.id),
@@ -69,17 +156,15 @@ export const BreakdownModule: React.FC = () => {
 
   if (!activeProject) return null;
 
-  function captureTextSelection() {
-    const sel = window.getSelection()?.toString().trim() ?? '';
-    if (sel) {
-      setSelectedSnippet(sel);
-      setNewLabel(sel.slice(0, 48));
-    }
+  function clearSelectionState() {
+    setSelectedSnippet('');
+    window.getSelection()?.removeAllRanges();
   }
 
-  function addTag(category: BreakdownCategory, labelOverride?: string) {
+  function addTag(category: BreakdownCategory, labelOverride?: string, snippetOverride?: string) {
     if (!activeScene || !activeProject) return;
     if (isSceneLockedByOther(activeScene.id)) return;
+    const snippet = snippetOverride ?? selectedSnippet;
     const label = (labelOverride ?? newLabel).trim();
     if (!label) return;
     const ts = nowIso();
@@ -95,7 +180,7 @@ export const BreakdownModule: React.FC = () => {
           label,
           quantity: Math.max(1, Number(newQty) || 1),
           notes: newNotes.trim(),
-          selectedText: selectedSnippet || undefined,
+          selectedText: snippet || undefined,
           updatedAt: ts,
         },
       ],
@@ -103,7 +188,7 @@ export const BreakdownModule: React.FC = () => {
     setNewLabel('');
     setNewQty(1);
     setNewNotes('');
-    setSelectedSnippet('');
+    clearSelectionState();
   }
 
   function deleteItem(id: UUID) {
@@ -166,7 +251,10 @@ export const BreakdownModule: React.FC = () => {
                   key={sc.id}
                   type="button"
                   className={`revision-pill ${activeScene?.id === sc.id ? 'active' : ''}`}
-                  onClick={() => setSelectedSceneId(sc.id)}
+                  onClick={() => {
+                    setSelectedSceneId(sc.id);
+                    clearSelectionState();
+                  }}
                 >
                   <span>SC {sc.sceneNumber}</span>
                   <small>{count}</small>
@@ -177,14 +265,27 @@ export const BreakdownModule: React.FC = () => {
 
           {activeScene && (
             <>
-              <div className="script-sheet" onMouseUp={captureTextSelection}>
+              <div
+                ref={scriptSheetRef}
+                className="script-sheet"
+                onMouseUp={captureTextSelection}
+                onKeyUp={captureTextSelection}
+                onTouchEnd={captureTextSelection}
+              >
                 <div className="script-sheet-heading">{activeScene.heading}</div>
-                <p className="script-sheet-body">{activeScene.bodyText}</p>
+                <p className="script-sheet-body">
+                  {renderHighlightedScript(activeScene.bodyText, sceneItems)}
+                </p>
               </div>
 
               {selectedSnippet && (
-                <div className="banner-info">
-                  Selected text: <strong>“{selectedSnippet}”</strong> — click a category pill below to tag immediately:
+                <div className="banner-info" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                  <span>
+                    Selected text: <strong>“{selectedSnippet}”</strong> — click a category pill below to tag immediately:
+                  </span>
+                  <button type="button" className="icon-btn" onClick={clearSelectionState} title="Clear selection">
+                    <X size={13} />
+                  </button>
                 </div>
               )}
 
@@ -195,9 +296,12 @@ export const BreakdownModule: React.FC = () => {
                     type="button"
                     className="cat-chip-btn"
                     style={{ borderColor: CATEGORY_COLORS[cat], color: CATEGORY_COLORS[cat] }}
+                    onMouseDown={(e) => e.preventDefault()}
                     onClick={() => {
-                      if (selectedSnippet) {
-                        addTag(cat, selectedSnippet.slice(0, 48));
+                      const liveSel = window.getSelection()?.toString().trim() ?? '';
+                      const snippet = selectedSnippet || liveSel;
+                      if (snippet) {
+                        addTag(cat, snippet.slice(0, 48), snippet);
                       } else {
                         setNewCategory(cat);
                       }

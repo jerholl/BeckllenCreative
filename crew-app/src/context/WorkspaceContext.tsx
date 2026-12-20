@@ -35,6 +35,7 @@ interface WorkspaceContextValue {
   setActiveCrew: (crewId: UUID) => void;
   setActiveProject: (projectId: UUID) => void;
   createProject: (input: Pick<Project, 'title' | 'code' | 'medium' | 'fps' | 'aspectRatio'>) => void;
+  deleteProject: (projectId: UUID) => void;
   mutateSnapshot: (updater: (prev: WorkspaceSnapshot) => WorkspaceSnapshot) => void;
   claimSceneLock: (sceneId: UUID) => { ok: boolean; lock?: SceneLock };
   releaseSceneLock: (sceneId: UUID) => void;
@@ -154,6 +155,41 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     [mutateSnapshot]
   );
 
+  const deleteProject = useCallback(
+    (projectId: UUID) => {
+      mutateSnapshot((prev) => {
+        if (prev.projects.length <= 1) return prev;
+        const remainingProjects = prev.projects.filter((p) => p.id !== projectId);
+        const nextActiveId =
+          prev.activeProjectId === projectId
+            ? remainingProjects[0]?.id ?? prev.activeProjectId
+            : prev.activeProjectId;
+
+        return {
+          ...prev,
+          activeProjectId: nextActiveId,
+          projects: remainingProjects,
+          revisions: prev.revisions.filter((r) => r.projectId !== projectId),
+          scenes: prev.scenes.filter((s) => s.projectId !== projectId),
+          roadmapItems: prev.roadmapItems.filter((r) => r.projectId !== projectId),
+          breakdowns: prev.breakdowns.filter((b) => b.projectId !== projectId),
+          tasks: prev.tasks.filter((t) => t.projectId !== projectId),
+          storyboards: prev.storyboards.filter((f) => f.projectId !== projectId),
+          savedPoses: prev.savedPoses.filter((p) => p.projectId !== projectId),
+          budgetAccounts: prev.budgetAccounts.filter((a) => a.projectId !== projectId),
+          budgetLines: prev.budgetLines.filter((l) => l.projectId !== projectId),
+          activeSprints: (prev.activeSprints ?? []).map((s) =>
+            s.projectId === projectId ? { ...s, projectId: null } : s
+          ),
+          timeSprints: (prev.timeSprints ?? []).map((s) =>
+            s.projectId === projectId ? { ...s, projectId: null } : s
+          ),
+        };
+      });
+    },
+    [mutateSnapshot]
+  );
+
   const isSceneLockedByOther = useCallback(
     (sceneId: UUID): SceneLock | null => {
       if (!snapshot) return null;
@@ -250,6 +286,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       setActiveCrew,
       setActiveProject,
       createProject,
+      deleteProject,
       mutateSnapshot,
       claimSceneLock,
       releaseSceneLock,
@@ -264,6 +301,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setActiveCrew,
     setActiveProject,
     createProject,
+    deleteProject,
     mutateSnapshot,
     claimSceneLock,
     releaseSceneLock,

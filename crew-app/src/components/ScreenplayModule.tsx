@@ -389,7 +389,7 @@ export const ScreenplayModule: React.FC = () => {
         {/* Left: Scene Outline + Split/Merge/Rename */}
         <div className="panel-card">
           <div className="panel-header-row">
-            <h3>Detected Scenes ({projectScenes.length})</h3>
+            <h3>Scenes ({projectScenes.length})</h3>
             <button type="button" className="btn-ghost-sm" onClick={handleAddManualScene}>
               <Plus size={14} /> Add Scene
             </button>
