@@ -53,6 +53,7 @@ export const SyncModal: React.FC<SyncModalProps> = ({ onClose }) => {
 
   const [members, setMembers] = useState<StudioMemberRecord[]>([]);
   const [newInviteCode, setNewInviteCode] = useState('');
+  const [newPassword, setNewPassword] = useState('');
 
   useEffect(() => {
     if (syncStatus.mode === 'remote') {
@@ -208,6 +209,29 @@ export const SyncModal: React.FC<SyncModalProps> = ({ onClose }) => {
       setMessage('Pushed this browser’s workspace to Supabase. All signed-in browsers will update automatically.');
     } else {
       setErrorMsg(res.error ?? 'Push failed.');
+    }
+  }
+
+  async function handleChangePassword(e: React.FormEvent) {
+    e.preventDefault();
+    if (newPassword.length < 6) {
+      setErrorMsg('Password must be at least 6 characters.');
+      return;
+    }
+    setBusy(true);
+    setErrorMsg(null);
+    setMessage(null);
+    try {
+      const supabase = getSupabaseClient();
+      const { error } = await supabase.auth.updateUser({ password: newPassword });
+      if (error) {
+        setErrorMsg(error.message);
+        return;
+      }
+      setNewPassword('');
+      setMessage('Password updated! You can now sign in with this password on any browser.');
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -539,6 +563,20 @@ export const SyncModal: React.FC<SyncModalProps> = ({ onClose }) => {
                 </button>
               </form>
             )}
+
+            <form className="inline-controls" style={{ marginTop: 12 }} onSubmit={handleChangePassword}>
+              <input
+                className="input-sm"
+                type="password"
+                minLength={6}
+                placeholder="Set or change my password (min 6 chars)"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+              />
+              <button type="submit" className="btn-ghost-sm" disabled={busy}>
+                <KeyRound size={13} /> Set Password
+              </button>
+            </form>
           </div>
         )}
 
