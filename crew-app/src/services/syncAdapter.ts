@@ -90,8 +90,18 @@ export function migrateSnapshot(parsed: WorkspaceSnapshot): WorkspaceSnapshot {
     ? [parsed.activeSprint]
     : [];
 
+  const DEMO_PLACEHOLDER_FILES = new Set([
+    'LanternBridge_v1_White.pdf',
+    'LanternBridge_v2_Blue.pdf',
+    'GlassHarbor_v1_Shooting.pdf',
+  ]);
+  const cleanedRevisions = Array.isArray(parsed.revisions)
+    ? parsed.revisions.filter((r) => !(r.mediaKey === null && DEMO_PLACEHOLDER_FILES.has(r.fileName)))
+    : [];
+
   return {
     ...parsed,
+    revisions: cleanedRevisions,
     crew: nextCrew,
     activeSprint: null,
     activeSprints: migratedActiveSprints,

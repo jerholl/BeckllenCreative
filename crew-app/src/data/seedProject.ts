@@ -15,8 +15,6 @@ export function createSeedWorkspace(): WorkspaceSnapshot {
 
   // Project 1: Hybrid / Stop-Motion + 3D
   const projectId = newUuid();
-  const rev1Id = newUuid();
-  const rev2Id = newUuid();
   const sc1Id = newUuid();
   const sc2Id = newUuid();
   const sc3Id = newUuid();
@@ -28,7 +26,6 @@ export function createSeedWorkspace(): WorkspaceSnapshot {
 
   // Project 2: Live-Action Narrative Short
   const liveProjId = newUuid();
-  const liveRev1Id = newUuid();
   const liveSc1Id = newUuid();
   const liveSc2Id = newUuid();
   const liveSc3Id = newUuid();
@@ -150,47 +147,7 @@ export function createSeedWorkspace(): WorkspaceSnapshot {
         updatedAt: ts,
       },
     ],
-    revisions: [
-      {
-        id: rev1Id,
-        projectId,
-        versionNumber: 1,
-        label: 'v1 — Fade In White Draft',
-        fileName: 'LanternBridge_v1_White.pdf',
-        mediaKey: null,
-        pageCount: 6,
-        notes: 'Initial locked beat outline imported from Fade In.',
-        uploadedBy: crewJeremyId,
-        uploadedAt: ts,
-        updatedAt: ts,
-      },
-      {
-        id: rev2Id,
-        projectId,
-        versionNumber: 2,
-        label: 'v2 — Blue Production Revision',
-        fileName: 'LanternBridge_v2_Blue.pdf',
-        mediaKey: null,
-        pageCount: 7,
-        notes: 'Added clockwork workshop close-ups and stepped koi alley sequence.',
-        uploadedBy: crewZakeiId,
-        uploadedAt: ts,
-        updatedAt: ts,
-      },
-      {
-        id: liveRev1Id,
-        projectId: liveProjId,
-        versionNumber: 1,
-        label: 'v1 — Fade In Shooting Draft',
-        fileName: 'GlassHarbor_v1_Shooting.pdf',
-        mediaKey: null,
-        pageCount: 14,
-        notes: 'Location-locked live-action shooting draft for harbor exteriors and edit suite.',
-        uploadedBy: crewJeremyId,
-        uploadedAt: ts,
-        updatedAt: ts,
-      },
-    ],
+    revisions: [],
     scenes: [
       {
         id: sc1Id,
@@ -204,7 +161,7 @@ export function createSeedWorkspace(): WorkspaceSnapshot {
         textHash: hashText(sc1Text),
         diffStatus: 'unchanged',
         pageNumber: 1,
-        revisionId: rev2Id,
+        revisionId: null,
         scheduleLane: 'week-4',
         scheduleOrder: 0,
         scheduledDate: `${yearMonth}-22`,
@@ -226,7 +183,7 @@ export function createSeedWorkspace(): WorkspaceSnapshot {
         textHash: hashText(sc2Text),
         diffStatus: 'modified',
         pageNumber: 2,
-        revisionId: rev2Id,
+        revisionId: null,
         scheduleLane: 'week-2',
         scheduleOrder: 0,
         scheduledDate: `${yearMonth}-10`,
@@ -248,7 +205,7 @@ export function createSeedWorkspace(): WorkspaceSnapshot {
         textHash: hashText(sc3Text),
         diffStatus: 'new',
         pageNumber: 4,
-        revisionId: rev2Id,
+        revisionId: null,
         scheduleLane: 'week-3',
         scheduleOrder: 0,
         scheduledDate: `${yearMonth}-16`,
@@ -270,7 +227,7 @@ export function createSeedWorkspace(): WorkspaceSnapshot {
         textHash: hashText(sc4Text),
         diffStatus: 'unchanged',
         pageNumber: 6,
-        revisionId: rev2Id,
+        revisionId: null,
         scheduleLane: 'week-1',
         scheduleOrder: 0,
         scheduledDate: `${yearMonth}-04`,
@@ -293,7 +250,7 @@ export function createSeedWorkspace(): WorkspaceSnapshot {
         textHash: hashText(liveSc1Text),
         diffStatus: 'unchanged',
         pageNumber: 1,
-        revisionId: liveRev1Id,
+        revisionId: null,
         scheduleLane: 'week-4',
         scheduleOrder: 0,
         scheduledDate: `${yearMonth}-23`,
@@ -315,7 +272,7 @@ export function createSeedWorkspace(): WorkspaceSnapshot {
         textHash: hashText(liveSc2Text),
         diffStatus: 'modified',
         pageNumber: 4,
-        revisionId: liveRev1Id,
+        revisionId: null,
         scheduleLane: 'week-3',
         scheduleOrder: 0,
         scheduledDate: `${yearMonth}-17`,
@@ -337,7 +294,7 @@ export function createSeedWorkspace(): WorkspaceSnapshot {
         textHash: hashText(liveSc3Text),
         diffStatus: 'new',
         pageNumber: 9,
-        revisionId: liveRev1Id,
+        revisionId: null,
         scheduleLane: 'week-2',
         scheduleOrder: 0,
         scheduledDate: `${yearMonth}-11`,

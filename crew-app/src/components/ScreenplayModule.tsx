@@ -8,13 +8,15 @@ import {
   Lock,
   Plus,
   Scissors,
+  Trash2,
   Upload,
+  X,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { mediaStorage } from '../services/mediaStorage';
-import { Scene, UUID } from '../types/domain';
+import { Scene, ScriptRevision, UUID } from '../types/domain';
 import { hashText, newUuid, nowIso } from '../utils/id';
 import {
   parsePdfScreenplay,
@@ -163,6 +165,27 @@ export const ScreenplayModule: React.FC = () => {
     } finally {
       setUploading(false);
     }
+  }
+
+  async function handleDeleteRevision(rev: ScriptRevision) {
+    if (rev.mediaKey) {
+      await mediaStorage.delete(rev.mediaKey).catch(() => undefined);
+    }
+    const ts = nowIso();
+    mutateSnapshot((prev) => ({
+      ...prev,
+      revisions: prev.revisions.filter((r) => r.id !== rev.id),
+      scenes: prev.scenes.map((s) =>
+        s.revisionId === rev.id ? { ...s, revisionId: null, updatedAt: ts } : s
+      ),
+    }));
+    if (selectedRevisionId === rev.id) {
+      setSelectedRevisionId(null);
+    }
+    setPdfBuffer(null);
+    setNumPages(1);
+    setPageNumber(1);
+    setStatusMsg(`Deleted PDF "${rev.fileName}".`);
   }
 
   function handleSaveSceneOverrides() {
@@ -319,23 +342,45 @@ export const ScreenplayModule: React.FC = () => {
         {statusMsg && <div className="banner-info">{statusMsg}</div>}
 
         <div className="revision-strip">
-          {projectRevisions.map((rev) => (
-            <button
-              key={rev.id}
-              type="button"
-              className={`revision-pill ${activeRevision?.id === rev.id ? 'active' : ''}`}
-              onClick={() => setSelectedRevisionId(rev.id)}
-            >
-              <FileText size={14} />
-              <span>{rev.label}</span>
-              <small>{rev.pageCount}p</small>
-            </button>
-          ))}
+          {projectRevisions.length === 0 ? (
+            <span className="mono-dim">No screenplay PDFs uploaded yet for this project.</span>
+          ) : (
+            projectRevisions.map((rev) => (
+              <div key={rev.id} className="inline-controls" style={{ gap: 4 }}>
+                <button
+                  type="button"
+                  className={`revision-pill ${activeRevision?.id === rev.id ? 'active' : ''}`}
+                  onClick={() => setSelectedRevisionId(rev.id)}
+                >
+                  <FileText size={14} />
+                  <span>{rev.label}</span>
+                  <small>{rev.pageCount}p</small>
+                </button>
+                <button
+                  type="button"
+                  className="icon-btn danger"
+                  aria-label={`Delete ${rev.fileName}`}
+                  title={`Delete ${rev.fileName}`}
+                  onClick={() => void handleDeleteRevision(rev)}
+                >
+                  <X size={13} />
+                </button>
+              </div>
+            ))
+          )}
         </div>
         {activeRevision && (
-          <div className="revision-meta-line">
+          <div className="revision-meta-line" style={{ alignItems: 'center' }}>
             <span>File: <code>{activeRevision.fileName}</code></span>
             <span>Notes: {activeRevision.notes}</span>
+            <button
+              type="button"
+              className="btn-ghost-sm"
+              style={{ color: '#fca5a5', borderColor: 'rgba(239,68,68,0.4)' }}
+              onClick={() => void handleDeleteRevision(activeRevision)}
+            >
+              <Trash2 size={13} /> Delete PDF
+            </button>
           </div>
         )}
       </div>
@@ -517,8 +562,9 @@ export const ScreenplayModule: React.FC = () => {
               <div className="pdf-placeholder">
                 <FileText size={28} />
                 <p>
-                  No binary PDF attached to <strong>{activeRevision?.fileName}</strong> (seeded demo revision).
-                  Upload any Fade In PDF above to preview pages here with `pdf.js`.
+                  {activeRevision
+                    ? `No binary PDF attached to ${activeRevision.fileName}. Upload a Fade In PDF above to preview pages here with pdf.js.`
+                    : 'No screenplay PDF uploaded yet. Click "Upload PDF Revision" above to preview and parse pages here.'}
                 </p>
               </div>
             )}
