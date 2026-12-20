@@ -116,7 +116,30 @@ export function createMannequinFigure(label = 'Figure A', color = '#38e8c6', wir
     label,
     color,
     wireframe,
+    scale: 1,
     joints: createNeutralPose(),
+  };
+}
+
+export function scaleMannequinFigure(fig: MannequinFigure, nextScaleRaw: number): MannequinFigure {
+  const nextScale = Number(Math.min(2.6, Math.max(0.35, nextScaleRaw)).toFixed(2));
+  const prevScale = fig.scale && fig.scale > 0 ? fig.scale : 1;
+  const ratio = nextScale / prevScale;
+  const anchor = fig.joints.pelvis;
+  const nextJoints = {} as JointMap;
+
+  for (const key of JOINT_KEYS) {
+    const j = fig.joints[key];
+    nextJoints[key] = {
+      x: Number(Math.min(0.98, Math.max(0.02, anchor.x + (j.x - anchor.x) * ratio)).toFixed(4)),
+      y: Number(Math.min(0.98, Math.max(0.02, anchor.y + (j.y - anchor.y) * ratio)).toFixed(4)),
+    };
+  }
+
+  return {
+    ...fig,
+    scale: nextScale,
+    joints: nextJoints,
   };
 }
 
@@ -133,15 +156,20 @@ export function drawMannequin(
     y: fig.joints[k].y * height,
   });
 
+  const figScale = fig.scale ?? 1;
+  const neckPt = pt('neck');
+  const pelvisPt = pt('pelvis');
+  const torsoPx = Math.max(18, Math.hypot(neckPt.x - pelvisPt.x, neckPt.y - pelvisPt.y));
+
   ctx.save();
 
   if (!fig.wireframe) {
-    // Stylized silhouette puppet limbs
+    // Stylized silhouette puppet limbs scaled proportionally with figure size
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     ctx.strokeStyle = fig.color;
     ctx.globalAlpha = 0.26;
-    ctx.lineWidth = Math.max(10, width * 0.018);
+    ctx.lineWidth = Math.max(4, Math.min(28, torsoPx * 0.16));
     for (const [a, b] of BONE_PAIRS) {
       if (a === 'head' && b === 'neck') continue;
       const pa = pt(a);
@@ -156,7 +184,7 @@ export function drawMannequin(
 
   // Bones
   ctx.strokeStyle = fig.color;
-  ctx.lineWidth = fig.wireframe ? 2.2 : 2.8;
+  ctx.lineWidth = Math.max(1.4, Math.min(4.2, (fig.wireframe ? 2.2 : 2.8) * Math.sqrt(figScale)));
   ctx.lineCap = 'round';
   for (const [a, b] of BONE_PAIRS) {
     const pa = pt(a);
@@ -170,7 +198,7 @@ export function drawMannequin(
   // Head circle
   const head = pt('head');
   const neck = pt('neck');
-  const headR = Math.max(11, Math.hypot(head.x - neck.x, head.y - neck.y) * 0.45);
+  const headR = Math.max(5, Math.hypot(head.x - neck.x, head.y - neck.y) * 0.45);
   ctx.beginPath();
   ctx.arc(head.x, head.y, headR, 0, Math.PI * 2);
   ctx.fillStyle = fig.wireframe ? 'rgba(11, 10, 15, 0.55)' : fig.color;
@@ -182,10 +210,11 @@ export function drawMannequin(
   ctx.stroke();
 
   // Joint handles
+  const jointScale = Math.max(0.65, Math.min(1.25, Math.sqrt(figScale)));
   for (const key of JOINT_KEYS) {
     const p = pt(key);
     const isSelected = selectedJoint?.figureId === fig.id && selectedJoint?.joint === key;
-    const radius = isSelected ? 7 : interactive ? 5 : 3.2;
+    const radius = (isSelected ? 7 : interactive ? 5 : 3.2) * jointScale;
     ctx.beginPath();
     ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
     ctx.fillStyle = isSelected ? '#ff6b35' : '#0b0a0f';

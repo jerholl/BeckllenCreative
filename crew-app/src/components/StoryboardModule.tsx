@@ -16,6 +16,8 @@ import {
   Trash2,
   Undo2,
   UserPlus,
+  ZoomIn,
+  ZoomOut,
 } from 'lucide-react';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { mediaStorage } from '../services/mediaStorage';
@@ -35,6 +37,7 @@ import {
   createMannequinFigure,
   drawMannequin,
   JOINT_KEYS,
+  scaleMannequinFigure,
 } from '../utils/mannequin';
 import {
   CLIPART_BACKGROUNDS,
@@ -121,6 +124,8 @@ export const StoryboardModule: React.FC = () => {
   const currentBgPreset: ClipartBackgroundId = activeFrame?.backgroundPreset ?? 'none';
   const currentProps: ClipartProp[] = activeFrame?.clipartProps ?? [];
   const selectedProp = currentProps.find((p) => p.id === selectedPropId) ?? null;
+  const selectedFigure =
+    activeFrame?.mannequins.find((m) => m.id === selectedFigureId) ?? null;
 
   // Reset undo/redo and restore drawing layer when frame changes
   useEffect(() => {
@@ -207,25 +212,38 @@ export const StoryboardModule: React.FC = () => {
 
     ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
 
-    // Zoomed scene elements (clipart props + mannequins)
+    // Zoomed scene elements (clipart props + mannequins depth-sorted small/far -> large/close)
     ctx.save();
     ctx.translate(CANVAS_W / 2, CANVAS_H / 2);
     ctx.scale(effectiveZoom, effectiveZoom);
     ctx.translate(-CANVAS_W / 2, -CANVAS_H / 2);
 
-    for (const prop of currentProps) {
-      drawClipartProp(
-        ctx,
-        prop,
-        CANVAS_W,
-        CANVAS_H,
-        mode === 'props' && prop.id === selectedPropId
-      );
-    }
+    type RenderNode =
+      | { kind: 'prop'; depth: number; prop: ClipartProp }
+      | { kind: 'mannequin'; depth: number; fig: MannequinFigure };
 
-    if (activeFrame.showMannequins) {
-      for (const fig of activeFrame.mannequins) {
-        drawMannequin(ctx, fig, CANVAS_W, CANVAS_H, draggingJoint, mode === 'pose');
+    const nodes: RenderNode[] = [
+      ...currentProps.map((prop) => ({ kind: 'prop' as const, depth: prop.scale, prop })),
+      ...(activeFrame.showMannequins
+        ? activeFrame.mannequins.map((fig) => ({
+            kind: 'mannequin' as const,
+            depth: fig.scale ?? 1,
+            fig,
+          }))
+        : []),
+    ].sort((a, b) => a.depth - b.depth);
+
+    for (const node of nodes) {
+      if (node.kind === 'prop') {
+        drawClipartProp(
+          ctx,
+          node.prop,
+          CANVAS_W,
+          CANVAS_H,
+          mode === 'props' && node.prop.id === selectedPropId
+        );
+      } else {
+        drawMannequin(ctx, node.fig, CANVAS_W, CANVAS_H, draggingJoint, mode === 'pose');
       }
     }
 
@@ -260,6 +278,36 @@ export const StoryboardModule: React.FC = () => {
     effectiveZoom,
     currentLensMm,
   ]);
+
+  useEffect(() => {
+    const canvas = overlayCanvasRef.current;
+    if (!canvas || !activeFrame || sceneLockedByOther) return;
+
+    const handleWheel = (e: WheelEvent) => {
+      if (mode === 'props' && selectedProp) {
+        e.preventDefault();
+        const delta = e.deltaY < 0 ? 0.08 : -0.08;
+        const nextScale = Number(Math.min(3.0, Math.max(0.25, selectedProp.scale + delta)).toFixed(2));
+        updateFrame(activeFrame.id, {
+          clipartProps: currentProps.map((p) =>
+            p.id === selectedProp.id ? { ...p, scale: nextScale } : p
+          ),
+        });
+      } else if (mode === 'pose' && selectedFigure) {
+        e.preventDefault();
+        const delta = e.deltaY < 0 ? 0.08 : -0.08;
+        const curScale = selectedFigure.scale ?? 1;
+        updateFrame(activeFrame.id, {
+          mannequins: activeFrame.mannequins.map((m) =>
+            m.id === selectedFigure.id ? scaleMannequinFigure(m, curScale + delta) : m
+          ),
+        });
+      }
+    };
+
+    canvas.addEventListener('wheel', handleWheel, { passive: false });
+    return () => canvas.removeEventListener('wheel', handleWheel);
+  }, [activeFrame, sceneLockedByOther, mode, selectedProp, selectedFigure, currentProps]);
 
   if (!activeProject || !activeScene) return null;
 
@@ -410,13 +458,14 @@ export const StoryboardModule: React.FC = () => {
 
     if (mode === 'props') {
       const scenePt = toSceneSpace(rawPt);
-      let bestDist = 64;
+      let bestDist = Infinity;
       let hitId: UUID | null = null;
       for (const prop of currentProps) {
         const px = prop.x * CANVAS_W;
         const py = prop.y * CANVAS_H;
         const d = Math.hypot(px - scenePt.x, py - scenePt.y);
-        if (d < bestDist * prop.scale) {
+        const radius = Math.max(28, 64 * prop.scale) / effectiveZoom;
+        if (d < radius && d < bestDist) {
           bestDist = d;
           hitId = prop.id;
         }
@@ -432,7 +481,7 @@ export const StoryboardModule: React.FC = () => {
 
     if (mode === 'pose' && activeFrame.showMannequins) {
       const scenePt = toSceneSpace(rawPt);
-      let bestDist = 26 / effectiveZoom;
+      let bestDist = 28 / effectiveZoom;
       let hit: { figureId: UUID; joint: JointKey } | null = null;
       for (const fig of activeFrame.mannequins) {
         for (const key of JOINT_KEYS) {
@@ -451,6 +500,23 @@ export const StoryboardModule: React.FC = () => {
           setWholeDragStart({ figureId: hit.figureId, x: scenePt.x, y: scenePt.y });
         } else {
           setDraggingJoint(hit);
+        }
+      } else if (poseDragWhole) {
+        // Allow grabbing near torso/pelvis/head when dragging whole figure
+        let bodyBest = 64 / effectiveZoom;
+        let bodyFigId: UUID | null = null;
+        for (const fig of activeFrame.mannequins) {
+          const cx = ((fig.joints.neck.x + fig.joints.pelvis.x) / 2) * CANVAS_W;
+          const cy = ((fig.joints.neck.y + fig.joints.pelvis.y) / 2) * CANVAS_H;
+          const d = Math.hypot(cx - scenePt.x, cy - scenePt.y);
+          if (d < bodyBest) {
+            bodyBest = d;
+            bodyFigId = fig.id;
+          }
+        }
+        if (bodyFigId) {
+          setSelectedFigureId(bodyFigId);
+          setWholeDragStart({ figureId: bodyFigId, x: scenePt.x, y: scenePt.y });
         }
       }
       return;
@@ -595,6 +661,21 @@ export const StoryboardModule: React.FC = () => {
     });
   }
 
+  function handleScaleSelectedProp(nextScale: number) {
+    if (!selectedProp) return;
+    const clamped = Number(Math.min(3.0, Math.max(0.25, nextScale)).toFixed(2));
+    updateSelectedProp({ scale: clamped });
+  }
+
+  function handleScaleFigure(figId: UUID, nextScale: number) {
+    if (!activeFrame || sceneLockedByOther) return;
+    updateFrame(activeFrame.id, {
+      mannequins: activeFrame.mannequins.map((m) =>
+        m.id === figId ? scaleMannequinFigure(m, nextScale) : m
+      ),
+    });
+  }
+
   function deleteProp(propId: UUID) {
     if (!activeFrame || sceneLockedByOther) return;
     updateFrame(activeFrame.id, {
@@ -668,9 +749,15 @@ export const StoryboardModule: React.FC = () => {
 
     updateFrame(activeFrame.id, {
       showMannequins: true,
-      mannequins: activeFrame.mannequins.map((m) =>
-        m.id === targetFig.id ? { ...m, joints: cloneJoints(pose.joints) } : m
-      ),
+      mannequins: activeFrame.mannequins.map((m) => {
+        if (m.id !== targetFig.id) return m;
+        const resetAtOne: MannequinFigure = {
+          ...m,
+          scale: 1,
+          joints: cloneJoints(pose.joints),
+        };
+        return scaleMannequinFigure(resetAtOne, m.scale ?? 1);
+      }),
     });
   }
 
@@ -768,13 +855,62 @@ export const StoryboardModule: React.FC = () => {
               </div>
 
               {mode === 'pose' && (
-                <button
-                  type="button"
-                  className={`btn-ghost-sm ${poseDragWhole ? 'active-chip' : ''}`}
-                  onClick={() => setPoseDragWhole((v) => !v)}
-                >
-                  {poseDragWhole ? 'Drag: Whole Figure' : 'Drag: Single Joint'}
-                </button>
+                <div className="inline-controls">
+                  <button
+                    type="button"
+                    className={`btn-ghost-sm ${poseDragWhole ? 'active-chip' : ''}`}
+                    onClick={() => setPoseDragWhole((v) => !v)}
+                  >
+                    {poseDragWhole ? 'Drag: Whole Figure' : 'Drag: Single Joint'}
+                  </button>
+                  {selectedFigure && (
+                    <>
+                      <button
+                        type="button"
+                        className="icon-btn"
+                        title="Move mannequin farther away"
+                        onClick={() =>
+                          handleScaleFigure(selectedFigure.id, (selectedFigure.scale ?? 1) - 0.15)
+                        }
+                      >
+                        <ZoomOut size={13} /> Farther
+                      </button>
+                      <span className="mono-sm">{(selectedFigure.scale ?? 1).toFixed(2)}x</span>
+                      <button
+                        type="button"
+                        className="icon-btn"
+                        title="Move mannequin closer to camera"
+                        onClick={() =>
+                          handleScaleFigure(selectedFigure.id, (selectedFigure.scale ?? 1) + 0.15)
+                        }
+                      >
+                        <ZoomIn size={13} /> Closer
+                      </button>
+                    </>
+                  )}
+                </div>
+              )}
+
+              {mode === 'props' && selectedProp && (
+                <div className="inline-controls">
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    title="Move prop farther away"
+                    onClick={() => handleScaleSelectedProp(selectedProp.scale - 0.15)}
+                  >
+                    <ZoomOut size={13} /> Farther
+                  </button>
+                  <span className="mono-sm">{selectedProp.scale.toFixed(2)}x</span>
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    title="Move prop closer to camera"
+                    onClick={() => handleScaleSelectedProp(selectedProp.scale + 0.15)}
+                  >
+                    <ZoomIn size={13} /> Closer
+                  </button>
+                </div>
               )}
 
               <div className="inline-controls">
@@ -971,6 +1107,34 @@ export const StoryboardModule: React.FC = () => {
               ))}
             </div>
 
+            {currentProps.length > 0 && (
+              <div className="mannequin-list" style={{ marginTop: 8, marginBottom: 10 }}>
+                {currentProps.map((prop) => (
+                  <div
+                    key={prop.id}
+                    className={`fig-row ${selectedPropId === prop.id ? 'selected' : ''}`}
+                    onClick={() => {
+                      setSelectedPropId(prop.id);
+                      setMode('props');
+                    }}
+                  >
+                    <strong>{prop.label}</strong>
+                    <span className="mono-sm">{prop.scale.toFixed(2)}x</span>
+                    <button
+                      type="button"
+                      className="icon-btn"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        deleteProp(prop.id);
+                      }}
+                    >
+                      <Trash2 size={12} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+
             {selectedProp && (
               <div className="prop-inspector-box">
                 <div className="panel-header-row" style={{ marginBottom: 8 }}>
@@ -993,16 +1157,41 @@ export const StoryboardModule: React.FC = () => {
                   </div>
                 </div>
                 <label className="slider-field">
-                  <span className="mono-sm">Prop Scale ({selectedProp.scale.toFixed(2)}x)</span>
+                  <span className="mono-sm">
+                    Prop Distance / Size ({selectedProp.scale.toFixed(2)}x)
+                  </span>
                   <input
                     type="range"
-                    min={0.5}
-                    max={2.4}
+                    min={0.25}
+                    max={3.0}
                     step={0.05}
                     value={selectedProp.scale}
-                    onChange={(e) => updateSelectedProp({ scale: Number(e.target.value) })}
+                    onChange={(e) => handleScaleSelectedProp(Number(e.target.value))}
                   />
                 </label>
+                <div className="inline-controls" style={{ marginTop: 8 }}>
+                  <button
+                    type="button"
+                    className="btn-ghost-sm"
+                    onClick={() => handleScaleSelectedProp(selectedProp.scale - 0.15)}
+                  >
+                    <ZoomOut size={12} /> Farther
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-ghost-sm"
+                    onClick={() => handleScaleSelectedProp(1)}
+                  >
+                    1.0x
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-ghost-sm"
+                    onClick={() => handleScaleSelectedProp(selectedProp.scale + 0.15)}
+                  >
+                    <ZoomIn size={12} /> Closer
+                  </button>
+                </div>
               </div>
             )}
 
@@ -1025,10 +1214,14 @@ export const StoryboardModule: React.FC = () => {
                 <div
                   key={fig.id}
                   className={`fig-row ${selectedFigureId === fig.id ? 'selected' : ''}`}
-                  onClick={() => setSelectedFigureId(fig.id)}
+                  onClick={() => {
+                    setSelectedFigureId(fig.id);
+                    setMode('pose');
+                  }}
                 >
                   <span className="dot" style={{ background: fig.color }} />
                   <strong>{fig.label}</strong>
+                  <span className="mono-sm">{(fig.scale ?? 1).toFixed(2)}x</span>
                   <button
                     type="button"
                     className="icon-btn"
@@ -1055,6 +1248,63 @@ export const StoryboardModule: React.FC = () => {
                 <UserPlus size={14} /> Add Poseable Figure
               </button>
             </div>
+
+            {selectedFigure && (
+              <div className="prop-inspector-box" style={{ marginTop: 10 }}>
+                <div className="panel-header-row" style={{ marginBottom: 8 }}>
+                  <span className="mono-sm">
+                    Selected: <strong>{selectedFigure.label}</strong>
+                  </span>
+                  <span className="mono-sm">{(selectedFigure.scale ?? 1).toFixed(2)}x</span>
+                </div>
+                <label className="slider-field">
+                  <span className="mono-sm">
+                    Figure Distance / Size ({(selectedFigure.scale ?? 1).toFixed(2)}x)
+                  </span>
+                  <input
+                    type="range"
+                    min={0.35}
+                    max={2.6}
+                    step={0.05}
+                    value={selectedFigure.scale ?? 1}
+                    disabled={Boolean(sceneLockedByOther)}
+                    onChange={(e) =>
+                      handleScaleFigure(selectedFigure.id, Number(e.target.value))
+                    }
+                  />
+                </label>
+                <div className="inline-controls" style={{ marginTop: 8 }}>
+                  <button
+                    type="button"
+                    className="btn-ghost-sm"
+                    disabled={Boolean(sceneLockedByOther)}
+                    onClick={() =>
+                      handleScaleFigure(selectedFigure.id, (selectedFigure.scale ?? 1) - 0.15)
+                    }
+                  >
+                    <ZoomOut size={12} /> Farther
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-ghost-sm"
+                    disabled={Boolean(sceneLockedByOther)}
+                    onClick={() => handleScaleFigure(selectedFigure.id, 1)}
+                  >
+                    1.0x
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-ghost-sm"
+                    disabled={Boolean(sceneLockedByOther)}
+                    onClick={() =>
+                      handleScaleFigure(selectedFigure.id, (selectedFigure.scale ?? 1) + 0.15)
+                    }
+                  >
+                    <ZoomIn size={12} /> Closer
+                  </button>
+                </div>
+              </div>
+            )}
 
             <hr className="divider-line" />
 

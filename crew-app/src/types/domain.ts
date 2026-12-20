@@ -238,6 +238,7 @@ export interface MannequinFigure {
   label: string;
   color: string;
   wireframe: boolean;
+  scale?: number;
   joints: JointMap;
 }
 
