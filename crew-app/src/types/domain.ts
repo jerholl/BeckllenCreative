@@ -25,7 +25,8 @@ export type RoadmapCategory =
   | 'Casting & Crew'
   | 'Camera & G&E'
   | 'Post & VFX'
-  | 'Admin';
+  | 'Admin'
+  | 'Podcast';
 
 export type BreakdownCategory =
   | 'Cast'

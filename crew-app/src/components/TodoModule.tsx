@@ -25,6 +25,7 @@ const TASK_CATEGORIES: RoadmapCategory[] = [
   'Casting & Crew',
   'Post & VFX',
   'Admin',
+  'Podcast',
 ];
 
 export const TodoModule: React.FC = () => {

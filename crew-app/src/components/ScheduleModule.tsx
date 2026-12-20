@@ -71,6 +71,7 @@ function computeNextMonthLabel(existing: string[]): string {
 
 function trackToCategory(track: string): RoadmapCategory {
   const t = track.toLowerCase();
+  if (t.includes('podcast')) return 'Podcast';
   if (t.includes('social')) return 'Social Media';
   if (t.includes('prop')) return 'Props & Art';
   if (t.includes('loc')) return 'Locations';
