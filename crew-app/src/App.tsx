@@ -6,10 +6,10 @@ import {
   DollarSign,
   FileText,
   Film,
+  Home,
   Layers,
   Plus,
   RotateCcw,
-  Sparkles,
   Timer,
 } from 'lucide-react';
 import { BreakdownModule } from './components/BreakdownModule';
@@ -29,7 +29,7 @@ import { FilmMedium } from './types/domain';
 type TabKey = 'home' | 'schedule' | 'todos' | 'screenplay' | 'breakdown' | 'storyboard' | 'budget' | 'sprints';
 
 const TABS: Array<{ key: TabKey; label: string; icon: React.ReactNode }> = [
-  { key: 'home', label: 'Studio Showcase', icon: <Sparkles size={16} /> },
+  { key: 'home', label: 'Crew Home', icon: <Home size={16} /> },
   { key: 'schedule', label: 'Monthly Roadmap', icon: <CalendarClock size={16} /> },
   { key: 'todos', label: 'Crew To-Do List', icon: <CheckSquare size={16} /> },
   { key: 'screenplay', label: 'Screenplay PDFs', icon: <FileText size={16} /> },

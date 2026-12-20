@@ -2630,3 +2630,51 @@ textarea:focus {
   font-size: 0.84rem;
   color: var(--ink);
 }
+
+.crew-hub-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+@media (max-width: 1080px) {
+  .crew-hub-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 680px) {
+  .crew-hub-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.crew-hub-card {
+  padding: 18px 20px;
+  gap: 10px;
+  justify-content: space-between;
+  min-height: 158px;
+}
+
+.crew-hub-card-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.crew-hub-icon {
+  color: var(--accent-2);
+  display: inline-flex;
+  align-items: center;
+}
+
+.crew-hub-card-foot {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  color: var(--teal);
+}
