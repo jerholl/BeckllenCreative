@@ -312,6 +312,9 @@ export function createSeedWorkspace(): WorkspaceSnapshot {
       { id: newUuid(), name: 'Steinmetz', color: '#60a5fa' },
     ],
     tracks: [
+      'Preproduction',
+      'Production',
+      'Post Production',
       'Socials',
       'Misc',
       'Audio Drama',

@@ -22,6 +22,7 @@ interface WorkspaceContextValue {
   snapshot: WorkspaceSnapshot | null;
   syncStatus: SyncStatus;
   activeProject: Project | null;
+  activeProjects: Project[];
   activeCrew: CrewMember | null;
   projectScenes: Scene[];
   projectRoadmapItems: RoadmapItem[];
@@ -36,6 +37,10 @@ interface WorkspaceContextValue {
   setActiveProject: (projectId: UUID) => void;
   createProject: (input: Pick<Project, 'title' | 'code' | 'medium' | 'fps' | 'aspectRatio'>) => void;
   deleteProject: (projectId: UUID) => void;
+  archiveProject: (projectId: UUID) => void;
+  restoreProject: (projectId: UUID) => void;
+  archiveRoadmapMonth: (projectId: UUID, month: string) => void;
+  restoreRoadmapMonth: (projectId: UUID, month: string) => void;
   mutateSnapshot: (updater: (prev: WorkspaceSnapshot) => WorkspaceSnapshot) => void;
   claimSceneLock: (sceneId: UUID) => { ok: boolean; lock?: SceneLock };
   releaseSceneLock: (sceneId: UUID) => void;
@@ -113,7 +118,11 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const setActiveProject = useCallback(
     (projectId: UUID) => {
-      mutateSnapshot((prev) => ({ ...prev, activeProjectId: projectId }));
+      mutateSnapshot((prev) =>
+        prev.projects.some((project) => project.id === projectId && !project.archivedAt)
+          ? { ...prev, activeProjectId: projectId }
+          : prev
+      );
     },
     [mutateSnapshot]
   );
@@ -158,11 +167,12 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const deleteProject = useCallback(
     (projectId: UUID) => {
       mutateSnapshot((prev) => {
-        if (prev.projects.length <= 1) return prev;
+        const activeProjects = prev.projects.filter((project) => !project.archivedAt);
+        if (activeProjects.length <= 1 || !activeProjects.some((project) => project.id === projectId)) return prev;
         const remainingProjects = prev.projects.filter((p) => p.id !== projectId);
         const nextActiveId =
           prev.activeProjectId === projectId
-            ? remainingProjects[0]?.id ?? prev.activeProjectId
+            ? remainingProjects.find((project) => !project.archivedAt)?.id ?? prev.activeProjectId
             : prev.activeProjectId;
 
         return {
@@ -186,6 +196,78 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           ),
         };
       });
+    },
+    [mutateSnapshot]
+  );
+
+  const archiveProject = useCallback(
+    (projectId: UUID) => {
+      const ts = nowIso();
+      mutateSnapshot((prev) => {
+        const activeProjects = prev.projects.filter((project) => !project.archivedAt);
+        if (activeProjects.length <= 1 || !activeProjects.some((project) => project.id === projectId)) return prev;
+        const nextActiveProject = activeProjects.find((project) => project.id !== projectId);
+        return {
+          ...prev,
+          activeProjectId:
+            prev.activeProjectId === projectId && nextActiveProject
+              ? nextActiveProject.id
+              : prev.activeProjectId,
+          projects: prev.projects.map((project) =>
+            project.id === projectId ? { ...project, archivedAt: ts, updatedAt: ts } : project
+          ),
+        };
+      });
+    },
+    [mutateSnapshot]
+  );
+
+  const restoreProject = useCallback(
+    (projectId: UUID) => {
+      const ts = nowIso();
+      mutateSnapshot((prev) => ({
+        ...prev,
+        activeProjectId: projectId,
+        projects: prev.projects.map((project) =>
+          project.id === projectId ? { ...project, archivedAt: undefined, updatedAt: ts } : project
+        ),
+      }));
+    },
+    [mutateSnapshot]
+  );
+
+  const archiveRoadmapMonth = useCallback(
+    (projectId: UUID, month: string) => {
+      const ts = nowIso();
+      mutateSnapshot((prev) => {
+        const roadmapItems = prev.roadmapItems.map((item) =>
+          item.projectId === projectId && item.month === month && !item.archivedAt
+            ? { ...item, archivedAt: ts, updatedAt: ts }
+            : item
+        );
+        const monthStillActive = roadmapItems.some((item) => item.month === month && !item.archivedAt);
+        return {
+          ...prev,
+          months: monthStillActive ? prev.months : prev.months.filter((entry) => entry !== month),
+          roadmapItems,
+        };
+      });
+    },
+    [mutateSnapshot]
+  );
+
+  const restoreRoadmapMonth = useCallback(
+    (projectId: UUID, month: string) => {
+      const ts = nowIso();
+      mutateSnapshot((prev) => ({
+        ...prev,
+        months: prev.months.includes(month) ? prev.months : [...prev.months, month],
+        roadmapItems: prev.roadmapItems.map((item) =>
+          item.projectId === projectId && item.month === month && item.archivedAt
+            ? { ...item, archivedAt: undefined, updatedAt: ts }
+            : item
+        ),
+      }));
     },
     [mutateSnapshot]
   );
@@ -261,8 +343,9 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   }, []);
 
   const value = useMemo<WorkspaceContextValue>(() => {
+    const activeProjects = (snapshot?.projects ?? []).filter((project) => !project.archivedAt);
     const activeProject =
-      snapshot?.projects.find((p) => p.id === snapshot.activeProjectId) ?? snapshot?.projects[0] ?? null;
+      activeProjects.find((p) => p.id === snapshot?.activeProjectId) ?? activeProjects[0] ?? null;
     const activeCrew =
       snapshot?.crew.find((c) => c.id === snapshot.activeCrewId) ?? snapshot?.crew[0] ?? null;
     const pid = activeProject?.id;
@@ -271,9 +354,10 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       snapshot,
       syncStatus,
       activeProject,
+      activeProjects,
       activeCrew,
       projectScenes: (snapshot?.scenes ?? []).filter((s) => s.projectId === pid),
-      projectRoadmapItems: (snapshot?.roadmapItems ?? []).filter((r) => r.projectId === pid),
+      projectRoadmapItems: (snapshot?.roadmapItems ?? []).filter((r) => r.projectId === pid && !r.archivedAt),
       projectRevisions: (snapshot?.revisions ?? [])
         .filter((r) => r.projectId === pid)
         .sort((a, b) => b.versionNumber - a.versionNumber),
@@ -287,6 +371,10 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       setActiveProject,
       createProject,
       deleteProject,
+      archiveProject,
+      restoreProject,
+      archiveRoadmapMonth,
+      restoreRoadmapMonth,
       mutateSnapshot,
       claimSceneLock,
       releaseSceneLock,
@@ -302,6 +390,10 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setActiveProject,
     createProject,
     deleteProject,
+    archiveProject,
+    restoreProject,
+    archiveRoadmapMonth,
+    restoreRoadmapMonth,
     mutateSnapshot,
     claimSceneLock,
     releaseSceneLock,

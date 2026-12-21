@@ -85,7 +85,7 @@ export const BudgetModule: React.FC = () => {
 
   if (!activeProject || !snapshot) return null;
 
-  const projects = snapshot.projects;
+  const projects = snapshot.projects.filter((project) => !project.archivedAt);
 
   function handleDeleteProject() {
     if (!activeProject || projects.length <= 1) return;

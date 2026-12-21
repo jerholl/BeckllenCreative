@@ -113,6 +113,7 @@ export interface Project {
   fps: 12 | 24;
   aspectRatio: AspectRatioMask;
   monthLabel: string;
+  archivedAt?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -183,6 +184,7 @@ export interface RoadmapItem {
   id: UUID;
   projectId: UUID;
   month: string; // e.g. 'Dec 2026', 'Jan 2027'
+  archivedAt?: string;
   production: string; // e.g. 'Immortal Vault', 'KnightHawk', 'Steinmetz Pictures'
   track: string; // e.g. 'Socials', 'Misc', 'Audio Drama', 'Animation', 'Live Action Shorts', 'Docs'
   title: string;

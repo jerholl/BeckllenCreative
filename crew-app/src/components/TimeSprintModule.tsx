@@ -95,8 +95,13 @@ export const TimeSprintModule: React.FC = () => {
   const [selectedDate, setSelectedDate] = useState(todayKey);
 
   const crew = snapshot?.crew ?? [];
-  const activeSprints = snapshot?.activeSprints ?? (snapshot?.activeSprint ? [snapshot.activeSprint] : []);
-  const allSprints = snapshot?.timeSprints ?? [];
+  const archivedProjectIds = new Set(
+    (snapshot?.projects ?? []).filter((project) => project.archivedAt).map((project) => project.id)
+  );
+  const activeSprints = (snapshot?.activeSprints ?? (snapshot?.activeSprint ? [snapshot.activeSprint] : []))
+    .filter((sprint) => !sprint.projectId || !archivedProjectIds.has(sprint.projectId));
+  const allSprints = (snapshot?.timeSprints ?? [])
+    .filter((sprint) => !sprint.projectId || !archivedProjectIds.has(sprint.projectId));
   const allDailyNotes = snapshot?.dailyNotes ?? [];
   const productions = snapshot?.productions ?? [];
 
