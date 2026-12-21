@@ -5,12 +5,10 @@ import {
   BookmarkPlus,
   Download,
   GripVertical,
-  Kanban,
   Layers,
   Lock,
   Plus,
   Star,
-  Table2,
   Trash2,
   Unlock,
   X,
@@ -22,26 +20,16 @@ import {
   Department,
   RoadmapCategory,
   RoadmapItem,
-  ScheduleLaneId,
   TaskStatus,
   UUID,
 } from '../types/domain';
 import { downloadCsv } from '../utils/csvExport';
 import { newUuid, nowIso } from '../utils/id';
 
-type BoardGrouping = 'status' | 'month' | 'week';
-
 const STATUS_COLUMNS: Array<{ id: TaskStatus; title: string; accent: string }> = [
   { id: 'not-started', title: 'Not Started', accent: '#94a3b8' },
   { id: 'in-progress', title: 'In Progress', accent: '#60a5fa' },
   { id: 'done', title: 'Completed', accent: '#38e8c6' },
-];
-
-const WEEK_COLUMNS: Array<{ id: ScheduleLaneId; title: string; accent: string }> = [
-  { id: 'week-1', title: 'Week 1 • Plan & Script', accent: '#94a3b8' },
-  { id: 'week-2', title: 'Week 2 • Props, Sets & Casting', accent: '#f59e0b' },
-  { id: 'week-3', title: 'Week 3 • Camera, Boards & Promo', accent: '#60a5fa' },
-  { id: 'week-4', title: 'Week 4 • Shoot & Delivery', accent: '#38e8c6' },
 ];
 
 const STATUS_LABEL: Record<TaskStatus, string> = {
@@ -90,7 +78,12 @@ function trackToDept(track: string): Department {
   return 'Production';
 }
 
-export const ScheduleModule: React.FC = () => {
+interface ScheduleModuleProps {
+  selectedMonth: string;
+  setSelectedMonth: (month: string) => void;
+}
+
+export const ScheduleModule: React.FC<ScheduleModuleProps> = ({ selectedMonth, setSelectedMonth }) => {
   const {
     snapshot,
     activeProject,
@@ -101,11 +94,6 @@ export const ScheduleModule: React.FC = () => {
     isSceneLockedByOther,
   } = useWorkspace();
 
-  // Dedicated 3-board switcher: KnightHawk | Immortal Vault | Steinmetz (+ All Boards)
-  const [activeBoard, setActiveBoard] = useState<string>('KnightHawk');
-  const [sheetTab, setSheetTab] = useState<'master' | 'completed' | string>('Dec 2026');
-  const [viewMode, setViewMode] = useState<'board' | 'sheet'>('board');
-  const [boardGrouping, setBoardGrouping] = useState<BoardGrouping>('status');
   const [showTemplates, setShowTemplates] = useState(true);
 
   // Filters
@@ -115,22 +103,16 @@ export const ScheduleModule: React.FC = () => {
   // Trello inline "+ Add a card" per column
   const [addingColId, setAddingColId] = useState<string | null>(null);
   const [colDraftTitle, setColDraftTitle] = useState('');
-  const [colDraftTrack, setColDraftTrack] = useState('Socials');
+  const [colDraftTrack, setColDraftTrack] = useState('Preproduction');
+  const [colDraftProduction, setColDraftProduction] = useState('');
 
   // Card Detail Modal
   const [editingCardId, setEditingCardId] = useState<UUID | null>(null);
 
-  // Add Month / Production / Track inline inputs
+  // Add Month / Track inline inputs
   const [newMonthName, setNewMonthName] = useState('');
   const [monthMsg, setMonthMsg] = useState<string | null>(null);
-  const [newProdName, setNewProdName] = useState('');
   const [newTrackName, setNewTrackName] = useState('');
-
-  // Quick-add row for Sheet mode
-  const [newMonth, setNewMonth] = useState('Dec 2026');
-  const [newTrack, setNewTrack] = useState('Socials');
-  const [newTaskTitle, setNewTaskTitle] = useState('');
-  const [newImportant, setNewImportant] = useState(false);
 
   // Blanket Template creation / editing
   const [newTplName, setNewTplName] = useState('');
@@ -143,9 +125,15 @@ export const ScheduleModule: React.FC = () => {
   const [dragRowId, setDragRowId] = useState<UUID | null>(null);
   const [dragTemplateId, setDragTemplateId] = useState<UUID | null>(null);
   const [dragOverColId, setDragOverColId] = useState<string | null>(null);
-  const [dragOverTab, setDragOverTab] = useState<string | null>(null);
 
-  const months = snapshot?.months ?? ['Dec 2026', 'Jan 2027', 'Feb 2027'];
+  const months = Array.from(
+    new Set([
+      ...(snapshot?.months ?? ['Dec 2026', 'Jan 2027', 'Feb 2027']),
+      ...(snapshot?.roadmapItems ?? [])
+        .filter((item) => item.projectId === activeProject?.id && !item.archivedAt)
+        .map((item) => item.month),
+    ])
+  );
   const productions = snapshot?.productions ?? [
     { id: 'kh', name: 'KnightHawk', color: '#fb7185' },
     { id: 'iv', name: 'Immortal Vault', color: '#4ade80' },
@@ -155,23 +143,15 @@ export const ScheduleModule: React.FC = () => {
   const templates = snapshot?.blanketTemplates ?? [];
   const allItems = snapshot?.roadmapItems ?? [];
 
-  const targetStampMonth =
-    sheetTab !== 'master' && sheetTab !== 'completed' ? sheetTab : months[0] ?? 'Dec 2026';
+  const targetStampMonth = selectedMonth || months[0] || 'Dec 2026';
 
-  const defaultProdForNewCard =
-    activeBoard === 'ALL' ? productions[0]?.name ?? 'KnightHawk' : activeBoard;
+  const defaultProdForNewCard = productions[0]?.name ?? 'KnightHawk';
 
   const boardItems = useMemo(() => {
     return allItems
-      .filter((item) => {
-        if (activeBoard !== 'ALL' && item.production !== activeBoard) return false;
-        if (boardGrouping === 'month' && viewMode === 'board') return true;
-        if (sheetTab === 'completed') return item.status === 'done';
-        if (sheetTab !== 'master') return item.month === sheetTab;
-        return true;
-      })
+      .filter((item) => item.projectId === activeProject?.id && !item.archivedAt)
       .sort((a, b) => a.scheduleOrder - b.scheduleOrder || a.updatedAt.localeCompare(b.updatedAt));
-  }, [allItems, activeBoard, sheetTab, boardGrouping, viewMode]);
+  }, [allItems, activeProject?.id]);
 
   const filteredRows = useMemo(() => {
     return boardItems.filter((item) => {
@@ -190,7 +170,9 @@ export const ScheduleModule: React.FC = () => {
     return { total, completed, inProgress, notStarted, pct };
   }, [boardItems]);
 
-  const editingCard = allItems.find((i) => i.id === editingCardId) ?? null;
+  const editingCard =
+    allItems.find((item) => item.id === editingCardId && item.projectId === activeProject?.id && !item.archivedAt) ??
+    null;
 
   if (!snapshot || !activeProject || !activeCrew) return null;
 
@@ -204,7 +186,7 @@ export const ScheduleModule: React.FC = () => {
     mutateSnapshot((prev) => ({
       ...prev,
       roadmapItems: (prev.roadmapItems ?? []).map((r) =>
-        r.id === id ? { ...r, ...patch, updatedAt: ts } : r
+        r.id === id && !r.archivedAt ? { ...r, ...patch, updatedAt: ts } : r
       ),
     }));
   }
@@ -225,18 +207,18 @@ export const ScheduleModule: React.FC = () => {
     const item: RoadmapItem = {
       id: newUuid(),
       projectId: activeProject.id,
-      month: boardGrouping === 'month' ? colId : targetStampMonth,
-      production: defaultProdForNewCard,
+      month: targetStampMonth,
+      production: colDraftProduction || defaultProdForNewCard,
       track: colDraftTrack || tracks[0] || 'Socials',
       title: colDraftTitle.trim(),
       important: false,
       category: trackToCategory(colDraftTrack),
       department: trackToDept(colDraftTrack),
       linkedSceneId: null,
-      scheduleLane: boardGrouping === 'week' ? (colId as ScheduleLaneId) : 'week-1',
+      scheduleLane: 'week-1',
       scheduleOrder: allItems.length,
       scheduledDate: '2026-12-15',
-      status: boardGrouping === 'status' ? (colId as TaskStatus) : 'not-started',
+      status: colId as TaskStatus,
       assignedCrewIds: [],
       assignedRole: 'Producer / Director',
       notes: '',
@@ -247,71 +229,30 @@ export const ScheduleModule: React.FC = () => {
       roadmapItems: [...(prev.roadmapItems ?? []), item],
     }));
     setColDraftTitle('');
+    setColDraftProduction('');
     setAddingColId(null);
   }
 
-  function addSheetRow(e: React.FormEvent) {
-    e.preventDefault();
-    if (!newTaskTitle.trim() || !activeProject || !activeCrew) return;
-    const ts = nowIso();
-    const rowMonth =
-      sheetTab !== 'master' && sheetTab !== 'completed' ? sheetTab : newMonth || months[0] || 'Dec 2026';
-
-    const item: RoadmapItem = {
-      id: newUuid(),
-      projectId: activeProject.id,
-      month: rowMonth,
-      production: defaultProdForNewCard,
-      track: newTrack || tracks[0] || 'Misc',
-      title: newTaskTitle.trim(),
-      important: newImportant,
-      category: trackToCategory(newTrack),
-      department: trackToDept(newTrack),
-      linkedSceneId: null,
-      scheduleLane: 'week-1',
-      scheduleOrder: allItems.length,
-      scheduledDate: '2026-12-15',
-      status: 'not-started',
-      assignedCrewIds: [],
-      assignedRole: 'Producer / Director',
-      notes: '',
-      updatedAt: ts,
-    };
-
-    mutateSnapshot((prev) => ({
-      ...prev,
-      roadmapItems: [...(prev.roadmapItems ?? []), item],
-    }));
-    setNewTaskTitle('');
-    setNewImportant(false);
-  }
-
-  function stampBlanketTemplate(
-    templateId: UUID,
-    monthName: string,
-    overrideStatus?: TaskStatus,
-    overrideLane?: ScheduleLaneId
-  ) {
+  function stampBlanketTemplate(templateId: UUID, monthName: string) {
     const tpl = templates.find((t) => t.id === templateId);
     if (!tpl || !activeProject || !activeCrew) return;
     const ts = nowIso();
-    const lanes: ScheduleLaneId[] = ['week-1', 'week-2', 'week-3', 'week-4'];
 
     const stamped: RoadmapItem[] = tpl.items.map((item, idx) => ({
       id: newUuid(),
       projectId: activeProject.id,
       month: monthName,
-      production: activeBoard !== 'ALL' ? activeBoard : item.production,
+      production: item.production || defaultProdForNewCard,
       track: item.track,
       title: item.task,
       important: item.important,
       category: item.category,
       department: item.department,
       linkedSceneId: null,
-      scheduleLane: overrideLane ?? lanes[idx % lanes.length],
+      scheduleLane: 'week-1',
       scheduleOrder: allItems.length + idx,
       scheduledDate: '2026-12-15',
-      status: overrideStatus ?? item.status,
+      status: item.status,
       assignedCrewIds: [],
       assignedRole: 'Producer / Director',
       notes: `From template: ${tpl.name}`,
@@ -326,25 +267,13 @@ export const ScheduleModule: React.FC = () => {
 
   function handleDropOnColumn(colId: string) {
     if (dragTemplateId) {
-      if (boardGrouping === 'month') {
-        stampBlanketTemplate(dragTemplateId, colId);
-      } else if (boardGrouping === 'status') {
-        stampBlanketTemplate(dragTemplateId, targetStampMonth, colId as TaskStatus);
-      } else {
-        stampBlanketTemplate(dragTemplateId, targetStampMonth, undefined, colId as ScheduleLaneId);
-      }
+      stampBlanketTemplate(dragTemplateId, targetStampMonth);
       setDragTemplateId(null);
       return;
     }
 
     if (dragRowId) {
-      if (boardGrouping === 'status') {
-        updateRow(dragRowId, { status: colId as TaskStatus });
-      } else if (boardGrouping === 'month') {
-        updateRow(dragRowId, { month: colId });
-      } else {
-        updateRow(dragRowId, { scheduleLane: colId as ScheduleLaneId });
-      }
+      updateRow(dragRowId, { status: colId as TaskStatus });
       setDragRowId(null);
     }
   }
@@ -382,12 +311,11 @@ export const ScheduleModule: React.FC = () => {
   function saveCurrentMonthAsTemplate() {
     if (boardItems.length === 0) return;
     const ts = nowIso();
-    const prefix = activeBoard === 'ALL' ? 'All Boards' : activeBoard;
-    const label = sheetTab === 'master' ? `${prefix} Master Blanket` : `${prefix} • ${sheetTab} Blanket`;
+    const label = `${activeProject?.title ?? 'Project'} Roadmap Blanket`;
     const tpl: BlanketTemplate = {
       id: newUuid(),
       name: label,
-      description: `Captured ${boardItems.length} cards from ${prefix}.`,
+      description: `Captured ${boardItems.length} cards from ${activeProject?.title ?? 'the project'} roadmap.`,
       items: boardItems.map((row) => ({
         id: newUuid(),
         production: row.production,
@@ -472,7 +400,7 @@ export const ScheduleModule: React.FC = () => {
     const typed = newMonthName.trim();
     const m = typed || computeNextMonthLabel(months);
     if (months.some((x) => x.toLowerCase() === m.toLowerCase())) {
-      setSheetTab(m);
+      setSelectedMonth(m);
       setMonthMsg(`Switched to existing month "${m}".`);
       return;
     }
@@ -481,27 +409,8 @@ export const ScheduleModule: React.FC = () => {
       months: [...(prev.months ?? ['Dec 2026', 'Jan 2027', 'Feb 2027']), m],
     }));
     setNewMonthName('');
-    setNewMonth(m);
-    if (boardGrouping !== 'month') {
-      setSheetTab(m);
-    }
+    setSelectedMonth(m);
     setMonthMsg(`Added month "${m}".`);
-  }
-
-  function handleAddProduction(e: React.FormEvent) {
-    e.preventDefault();
-    const p = newProdName.trim();
-    if (!p || productions.some((x) => x.name.toLowerCase() === p.toLowerCase())) return;
-    const palette = ['#fb7185', '#4ade80', '#60a5fa', '#f59e0b', '#c084fc', '#38e8c6'];
-    mutateSnapshot((prev) => ({
-      ...prev,
-      productions: [
-        ...(prev.productions ?? []),
-        { id: newUuid(), name: p, color: palette[(prev.productions ?? []).length % palette.length] },
-      ],
-    }));
-    setNewProdName('');
-    setActiveBoard(p);
   }
 
   function handleAddTrack(e: React.FormEvent) {
@@ -514,8 +423,8 @@ export const ScheduleModule: React.FC = () => {
 
   function handleExportCsv() {
     downloadCsv(
-      `beckllen-${activeBoard.toLowerCase().replace(/\s+/g, '-')}-${sheetTab.toLowerCase().replace(/\s+/g, '-')}.csv`,
-      ['Month', 'Board', 'Track', 'Task', 'Important', 'Status'],
+      `beckllen-${activeProject?.title.toLowerCase().replace(/\s+/g, '-') ?? 'project'}-roadmap.csv`,
+      ['Month', 'Production', 'Track', 'Task', 'Important', 'Status'],
       filteredRows.map((r) => [
         r.month,
         r.production,
@@ -527,87 +436,21 @@ export const ScheduleModule: React.FC = () => {
     );
   }
 
-  const columns: Array<{ id: string; title: string; accent: string }> =
-    boardGrouping === 'status'
-      ? STATUS_COLUMNS
-      : boardGrouping === 'month'
-      ? months.map((m) => ({ id: m, title: m, accent: '#38e8c6' }))
-      : WEEK_COLUMNS;
+  const columns = STATUS_COLUMNS;
 
   function getColumnCards(colId: string): RoadmapItem[] {
-    if (boardGrouping === 'status') return filteredRows.filter((i) => i.status === colId);
-    if (boardGrouping === 'month') return filteredRows.filter((i) => i.month === colId);
-    return filteredRows.filter((i) => i.scheduleLane === colId);
+    return filteredRows.filter((item) => item.status === colId);
   }
-
-  const boardNameLabel = activeBoard === 'ALL' ? 'ALL PRODUCTION BOARDS' : `${activeBoard.toUpperCase()} BOARD`;
-  const sheetHeading =
-    boardGrouping === 'month' && viewMode === 'board'
-      ? `${boardNameLabel} — ALL MONTHS`
-      : sheetTab === 'master'
-      ? `${boardNameLabel} — MASTER SCHEDULE`
-      : sheetTab === 'completed'
-      ? `${boardNameLabel} — COMPLETED`
-      : `${boardNameLabel} — ${sheetTab.toUpperCase()}`;
 
   return (
     <div className="module-stack">
-      {/* 3-BOARD SWITCHER BAR (KnightHawk, Immortal Vault, Steinmetz + All Boards) */}
-      <div className="board-switcher-bar">
-        <div className="inline-controls">
-          <span className="mono-sm" style={{ marginRight: 4 }}>Boards:</span>
-          {productions.map((prod) => {
-            const count = allItems.filter((i) => i.production === prod.name).length;
-            const isActive = activeBoard === prod.name;
-            return (
-              <button
-                key={prod.id}
-                type="button"
-                className={`board-switch-btn ${isActive ? 'active' : ''}`}
-                style={
-                  isActive
-                    ? { borderColor: prod.color, background: `${prod.color}22`, color: 'var(--ink)' }
-                    : undefined
-                }
-                onClick={() => setActiveBoard(prod.name)}
-              >
-                <span className="dot" style={{ background: prod.color }} />
-                <span>{prod.name}</span>
-                <small>{count}</small>
-              </button>
-            );
-          })}
-          <button
-            type="button"
-            className={`board-switch-btn ${activeBoard === 'ALL' ? 'active' : ''}`}
-            onClick={() => setActiveBoard('ALL')}
-          >
-            <span>All Boards</span>
-            <small>{allItems.length}</small>
-          </button>
-        </div>
-
-        <form className="inline-controls" onSubmit={handleAddProduction}>
-          <input
-            className="input-sm"
-            style={{ width: 140 }}
-            placeholder="New board..."
-            value={newProdName}
-            onChange={(e) => setNewProdName(e.target.value)}
-          />
-          <button type="submit" className="btn-ghost-sm">
-            <Plus size={13} /> Board
-          </button>
-        </form>
-      </div>
-
-      {/* BOARD HEADER + KPI SUMMARY */}
+      {/* ROADMAP HEADER + KPI SUMMARY */}
       <div className="sheet-banner-card">
         <div className="sheet-banner-top">
           <div>
-            <h2>{sheetHeading}</h2>
+            <h2>{activeProject.title} — Monthly Roadmap</h2>
             <p className="muted-sm">
-              Drag cards across columns, click any card to edit details, or drag Moveable Blanket Templates straight into a list.
+              One status-based board for all productions. Drag cards between statuses and click a card to edit it.
             </p>
           </div>
           <div className="inline-controls">
@@ -618,14 +461,6 @@ export const ScheduleModule: React.FC = () => {
             >
               <Layers size={14} /> Blanket Templates ({templates.length})
             </button>
-            <div className="segmented">
-              <button type="button" className={viewMode === 'board' ? 'active' : ''} onClick={() => setViewMode('board')}>
-                <Kanban size={14} /> Trello Board
-              </button>
-              <button type="button" className={viewMode === 'sheet' ? 'active' : ''} onClick={() => setViewMode('sheet')}>
-                <Table2 size={14} /> Sheet Table
-              </button>
-            </div>
             <button type="button" className="btn-ghost-sm" onClick={handleExportCsv}>
               <Download size={14} /> CSV
             </button>
@@ -662,101 +497,21 @@ export const ScheduleModule: React.FC = () => {
         </div>
       </div>
 
-      {/* MONTH TABS + WORKING ADD MONTH */}
-      <div className="month-tabs-bar">
-        {!(viewMode === 'board' && boardGrouping === 'month') && (
-          <>
-            <button
-              type="button"
-              className={`month-tab ${sheetTab === 'master' ? 'active' : ''}`}
-              onClick={() => setSheetTab('master')}
-            >
-              Master Schedule
-            </button>
-            {months.map((m) => {
-              const count = allItems.filter(
-                (i) => i.month === m && (activeBoard === 'ALL' || i.production === activeBoard)
-              ).length;
-              return (
-                <button
-                  key={m}
-                  type="button"
-                  className={`month-tab ${sheetTab === m ? 'active' : ''} ${dragOverTab === m ? 'drag-over' : ''}`}
-                  onClick={() => {
-                    setSheetTab(m);
-                    setNewMonth(m);
-                  }}
-                  onDragOver={(e) => {
-                    e.preventDefault();
-                    setDragOverTab(m);
-                  }}
-                  onDragLeave={() => setDragOverTab(null)}
-                  onDrop={(e) => {
-                    e.preventDefault();
-                    setDragOverTab(null);
-                    if (dragTemplateId) {
-                      stampBlanketTemplate(dragTemplateId, m);
-                      setDragTemplateId(null);
-                    } else if (dragRowId) {
-                      updateRow(dragRowId, { month: m });
-                      setDragRowId(null);
-                    }
-                  }}
-                >
-                  {m} ({count})
-                </button>
-              );
-            })}
-            <button
-              type="button"
-              className={`month-tab ${sheetTab === 'completed' ? 'active' : ''}`}
-              onClick={() => setSheetTab('completed')}
-            >
-              Completed
-            </button>
-          </>
-        )}
-
-        <div className="inline-controls" style={{ marginLeft: 'auto' }}>
-          {viewMode === 'board' && (
-            <div className="segmented">
-              <button
-                type="button"
-                className={boardGrouping === 'status' ? 'active' : ''}
-                onClick={() => setBoardGrouping('status')}
-              >
-                Lists: Status
-              </button>
-              <button
-                type="button"
-                className={boardGrouping === 'month' ? 'active' : ''}
-                onClick={() => setBoardGrouping('month')}
-              >
-                Lists: Months
-              </button>
-              <button
-                type="button"
-                className={boardGrouping === 'week' ? 'active' : ''}
-                onClick={() => setBoardGrouping('week')}
-              >
-                Lists: Weeks
-              </button>
-            </div>
-          )}
-
-          <form className="inline-controls" onSubmit={handleAddMonth}>
-            <input
-              className="input-sm"
-              style={{ width: 122 }}
-              placeholder={computeNextMonthLabel(months)}
-              value={newMonthName}
-              onChange={(e) => setNewMonthName(e.target.value)}
-            />
-            <button type="submit" className="btn-accent" style={{ padding: '7px 12px' }}>
-              <Plus size={13} /> Add Month
-            </button>
-          </form>
-        </div>
+      <div className="panel-card" style={{ padding: '12px 16px' }}>
+        <form className="inline-controls" onSubmit={handleAddMonth}>
+          <span className="mono-sm">Roadmap month labels</span>
+          <input
+            className="input-sm"
+            style={{ width: 150 }}
+            placeholder={computeNextMonthLabel(months)}
+            value={newMonthName}
+            onChange={(e) => setNewMonthName(e.target.value)}
+          />
+          <button type="submit" className="btn-ghost-sm">
+            <Plus size={13} /> Add Month
+          </button>
+          <span className="muted-sm">Cards show their month and can be archived from the top bar.</span>
+        </form>
       </div>
 
       {monthMsg && (
@@ -791,262 +546,155 @@ export const ScheduleModule: React.FC = () => {
         </div>
       </div>
 
-      {/* MAIN TRELLO BOARD OR SHEET */}
-      {viewMode === 'board' ? (
-        <div className="trello-board-scroll">
-          {columns.map((col) => {
-            const cards = getColumnCards(col.id);
-            const isAdding = addingColId === col.id;
-            return (
-              <div
-                key={col.id}
-                className={`trello-list ${dragOverColId === col.id ? 'drag-over' : ''}`}
-                onDragOver={(e) => {
-                  e.preventDefault();
-                  setDragOverColId(col.id);
-                }}
-                onDragLeave={() => setDragOverColId(null)}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  setDragOverColId(null);
-                  handleDropOnColumn(col.id);
-                }}
-              >
-                <div className="trello-list-head">
-                  <div className="inline-controls">
-                    <span className="dot" style={{ background: col.accent }} />
-                    <strong>{col.title}</strong>
-                  </div>
-                  <span className="mono-badge">{cards.length}</span>
+      <div className="trello-board-scroll">
+        {columns.map((col) => {
+          const cards = getColumnCards(col.id);
+          const isAdding = addingColId === col.id;
+          return (
+            <div
+              key={col.id}
+              className={`trello-list ${dragOverColId === col.id ? 'drag-over' : ''}`}
+              onDragOver={(e) => {
+                e.preventDefault();
+                setDragOverColId(col.id);
+              }}
+              onDragLeave={() => setDragOverColId(null)}
+              onDrop={(e) => {
+                e.preventDefault();
+                setDragOverColId(null);
+                handleDropOnColumn(col.id);
+              }}
+            >
+              <div className="trello-list-head">
+                <div className="inline-controls">
+                  <span className="dot" style={{ background: col.accent }} />
+                  <strong>{col.title}</strong>
                 </div>
+                <span className="mono-badge">{cards.length}</span>
+              </div>
 
-                <div className="trello-cards-stack">
-                  {cards.map((card) => {
-                    const prodColor = getProdColor(card.production);
-                    const otherLock = isSceneLockedByOther(card.id);
-
-                    return (
-                      <div
-                        key={card.id}
-                        draggable={!otherLock}
-                        onDragStart={() => setDragRowId(card.id)}
-                        onDragEnd={() => {
-                          setDragRowId(null);
-                          setDragOverColId(null);
-                        }}
-                        onClick={() => setEditingCardId(card.id)}
-                        className={`trello-card ${card.important ? 'important' : ''} ${
-                          otherLock ? 'locked-other' : ''
-                        }`}
-                      >
-                        <div className="trello-card-labels">
-                          <span
-                            className="trello-label-pill"
-                            style={{ background: `${prodColor}26`, color: prodColor, borderColor: `${prodColor}66` }}
-                          >
-                            {card.production}
+              <div className="trello-cards-stack">
+                {cards.map((card) => {
+                  const prodColor = getProdColor(card.production);
+                  const otherLock = isSceneLockedByOther(card.id);
+                  return (
+                    <div
+                      key={card.id}
+                      draggable={!otherLock}
+                      onDragStart={() => setDragRowId(card.id)}
+                      onDragEnd={() => {
+                        setDragRowId(null);
+                        setDragOverColId(null);
+                      }}
+                      onClick={() => setEditingCardId(card.id)}
+                      className={`trello-card ${card.important ? 'important' : ''} ${
+                        otherLock ? 'locked-other' : ''
+                      }`}
+                    >
+                      <div className="trello-card-labels">
+                        <span
+                          className="trello-label-pill"
+                          style={{ background: `${prodColor}26`, color: prodColor, borderColor: `${prodColor}66` }}
+                        >
+                          {card.production}
+                        </span>
+                        <span className="trello-track-pill">{card.track}</span>
+                        {card.important && (
+                          <span className="trello-star-pill" title="Important">
+                            <Star size={11} fill="currentColor" /> Important
                           </span>
-                          <span className="trello-track-pill">{card.track}</span>
-                          {card.important && (
-                            <span className="trello-star-pill" title="Important">
-                              <Star size={11} fill="currentColor" /> Important
+                        )}
+                      </div>
+                      <div className="trello-card-title">{card.title}</div>
+                      {card.notes && <p className="trello-card-notes">{card.notes}</p>}
+                      <div className="trello-card-foot">
+                        <div className="inline-controls" style={{ gap: 6 }}>
+                          <span className="mono-sm">{card.month}</span>
+                          {otherLock && (
+                            <span className="lock-pill">
+                              <Lock size={10} /> {otherLock.lockedByName}
                             </span>
                           )}
                         </div>
-
-                        <div className="trello-card-title">{card.title}</div>
-
-                        {card.notes && <p className="trello-card-notes">{card.notes}</p>}
-
-                        <div className="trello-card-foot">
-                          <div className="inline-controls" style={{ gap: 6 }}>
-                            <span className="mono-sm">{card.month}</span>
-                            {boardGrouping !== 'status' && (
-                              <span className={`status-pill status-${card.status}`}>
-                                {STATUS_LABEL[card.status]}
-                              </span>
-                            )}
-                            {otherLock && (
-                              <span className="lock-pill">
-                                <Lock size={10} /> {otherLock.lockedByName}
-                              </span>
-                            )}
-                          </div>
-
-                          <button
-                            type="button"
-                            className="icon-btn"
-                            style={{ padding: 4 }}
-                            title="Toggle Important"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              updateRow(card.id, { important: !card.important });
-                            }}
-                          >
-                            <Star
-                              size={12}
-                              fill={card.important ? '#facc15' : 'none'}
-                              color={card.important ? '#facc15' : '#94a3b8'}
-                            />
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })}
-                  {cards.length === 0 && (
-                    <div className="trello-empty-drop">Drop a card or Blanket Template here</div>
-                  )}
-                </div>
-
-                {isAdding ? (
-                  <form className="trello-add-composer" onSubmit={(e) => handleAddCardToColumn(col.id, e)}>
-                    <textarea
-                      rows={2}
-                      placeholder={`Add card to ${defaultProdForNewCard}...`}
-                      value={colDraftTitle}
-                      onChange={(e) => setColDraftTitle(e.target.value)}
-                      autoFocus
-                    />
-                    <div className="inline-controls" style={{ marginTop: 6 }}>
-                      <select
-                        className="select-xs"
-                        value={colDraftTrack}
-                        onChange={(e) => setColDraftTrack(e.target.value)}
-                      >
-                        {tracks.map((t) => (
-                          <option key={t} value={t}>{t}</option>
-                        ))}
-                      </select>
-                    </div>
-                    <div className="inline-controls" style={{ marginTop: 8 }}>
-                      <button type="submit" className="btn-accent">Add Card</button>
-                      <button
-                        type="button"
-                        className="icon-btn"
-                        onClick={() => setAddingColId(null)}
-                      >
-                        <X size={14} />
-                      </button>
-                    </div>
-                  </form>
-                ) : (
-                  <button
-                    type="button"
-                    className="trello-add-card-btn"
-                    onClick={() => {
-                      setAddingColId(col.id);
-                      setColDraftTitle('');
-                    }}
-                  >
-                    <Plus size={14} /> Add a card
-                  </button>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      ) : (
-        <div className="panel-card">
-          <form className="add-line-bar" onSubmit={addSheetRow}>
-            {(sheetTab === 'master' || sheetTab === 'completed') && (
-              <select value={newMonth} onChange={(e) => setNewMonth(e.target.value)}>
-                {months.map((m) => (
-                  <option key={m} value={m}>{m}</option>
-                ))}
-              </select>
-            )}
-            <select value={newTrack} onChange={(e) => setNewTrack(e.target.value)}>
-              {tracks.map((t) => (
-                <option key={t} value={t}>{t}</option>
-              ))}
-            </select>
-            <input
-              style={{ flex: 2, minWidth: 220 }}
-              placeholder={`New task for ${defaultProdForNewCard}...`}
-              value={newTaskTitle}
-              onChange={(e) => setNewTaskTitle(e.target.value)}
-            />
-            <label className="inline-controls" style={{ fontSize: '0.8rem', cursor: 'pointer' }}>
-              <input
-                type="checkbox"
-                checked={newImportant}
-                onChange={(e) => setNewImportant(e.target.checked)}
-              />
-              Important
-            </label>
-            <button type="submit" className="btn-accent">
-              <Plus size={14} /> Add Task
-            </button>
-          </form>
-
-          <div className="table-scroll">
-            <table className="crew-table prod-sheet-table">
-              <thead>
-                <tr>
-                  <th>Month</th>
-                  <th>Board</th>
-                  <th>Track</th>
-                  <th>Task</th>
-                  <th style={{ textAlign: 'center' }}>Important</th>
-                  <th>Status</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
-                {filteredRows.map((row) => {
-                  const prodColor = getProdColor(row.production);
-                  return (
-                    <tr key={row.id} className={row.important ? 'row-important' : ''}>
-                      <td>
-                        <select className="select-xs" value={row.month} onChange={(e) => updateRow(row.id, { month: e.target.value })}>
-                          {months.map((m) => <option key={m} value={m}>{m}</option>)}
-                        </select>
-                      </td>
-                      <td>
-                        <select
-                          className="prod-pill-select"
-                          style={{ borderColor: prodColor, color: prodColor }}
-                          value={row.production}
-                          onChange={(e) => updateRow(row.id, { production: e.target.value })}
+                        <button
+                          type="button"
+                          className="icon-btn"
+                          style={{ padding: 4 }}
+                          title="Toggle Important"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            updateRow(card.id, { important: !card.important });
+                          }}
                         >
-                          {productions.map((p) => <option key={p.id} value={p.name}>{p.name}</option>)}
-                        </select>
-                      </td>
-                      <td>
-                        <select className="select-xs" value={row.track} onChange={(e) => updateRow(row.id, { track: e.target.value })}>
-                          {tracks.map((t) => <option key={t} value={t}>{t}</option>)}
-                        </select>
-                      </td>
-                      <td style={{ minWidth: 260 }}>
-                        <input className="cell-input" value={row.title} onChange={(e) => updateRow(row.id, { title: e.target.value })} />
-                      </td>
-                      <td style={{ textAlign: 'center' }}>
-                        <input type="checkbox" checked={row.important} onChange={(e) => updateRow(row.id, { important: e.target.checked })} />
-                      </td>
-                      <td>
-                        <select
-                          className={`status-select status-${row.status}`}
-                          value={row.status}
-                          onChange={(e) => updateRow(row.id, { status: e.target.value as TaskStatus })}
-                        >
-                          <option value="not-started">Not Started</option>
-                          <option value="in-progress">In Progress</option>
-                          <option value="done">Completed</option>
-                        </select>
-                      </td>
-                      <td>
-                        <button type="button" className="icon-btn" onClick={() => deleteRow(row.id)}>
-                          <Trash2 size={12} />
+                          <Star
+                            size={12}
+                            fill={card.important ? '#facc15' : 'none'}
+                            color={card.important ? '#facc15' : '#94a3b8'}
+                          />
                         </button>
-                      </td>
-                    </tr>
+                      </div>
+                    </div>
                   );
                 })}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
+                {cards.length === 0 && (
+                  <div className="trello-empty-drop">Drop a card or Blanket Template here</div>
+                )}
+              </div>
+
+              {isAdding ? (
+                <form className="trello-add-composer" onSubmit={(e) => handleAddCardToColumn(col.id, e)}>
+                  <textarea
+                    rows={2}
+                    placeholder={`Add a card to ${col.title.toLowerCase()}...`}
+                    value={colDraftTitle}
+                    onChange={(e) => setColDraftTitle(e.target.value)}
+                    autoFocus
+                  />
+                  <div className="inline-controls" style={{ marginTop: 6 }}>
+                    <select
+                      className="select-xs"
+                      aria-label="Production"
+                      value={colDraftProduction || defaultProdForNewCard}
+                      onChange={(e) => setColDraftProduction(e.target.value)}
+                    >
+                      {productions.map((production) => (
+                        <option key={production.id} value={production.name}>{production.name}</option>
+                      ))}
+                    </select>
+                    <select
+                      className="select-xs"
+                      aria-label="Track"
+                      value={colDraftTrack}
+                      onChange={(e) => setColDraftTrack(e.target.value)}
+                    >
+                      {tracks.map((track) => (
+                        <option key={track} value={track}>{track}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="inline-controls" style={{ marginTop: 8 }}>
+                    <button type="submit" className="btn-accent">Add Card</button>
+                    <button type="button" className="icon-btn" onClick={() => setAddingColId(null)}>
+                      <X size={14} />
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                <button
+                  type="button"
+                  className="trello-add-card-btn"
+                  onClick={() => {
+                    setAddingColId(col.id);
+                    setColDraftTitle('');
+                  }}
+                >
+                  <Plus size={14} /> Add a card
+                </button>
+              )}
+            </div>
+          );
+        })}
+      </div>
 
       {/* MOVEABLE BLANKET TEMPLATES + TRACK MANAGER */}
       {showTemplates && (
@@ -1055,7 +703,7 @@ export const ScheduleModule: React.FC = () => {
             <div>
               <h3>Moveable Blanket Templates</h3>
               <p className="muted-sm">
-                Drag any Blanket Template onto a Trello column or Month tab—or click Stamp to copy its cards into {defaultProdForNewCard} ({targetStampMonth}).
+                Drag any Blanket Template onto a status column—or click Stamp to copy its cards into {defaultProdForNewCard} ({targetStampMonth}).
               </p>
             </div>
             <form className="inline-controls" onSubmit={handleAddTrack}>
@@ -1099,7 +747,6 @@ export const ScheduleModule: React.FC = () => {
                 onDragEnd={() => {
                   setDragTemplateId(null);
                   setDragOverColId(null);
-                  setDragOverTab(null);
                 }}
                 className="template-card"
               >
@@ -1271,7 +918,7 @@ export const ScheduleModule: React.FC = () => {
                   </select>
                 </label>
                 <label>
-                  <span>Board</span>
+                  <span>Production</span>
                   <select
                     disabled={Boolean(isSceneLockedByOther(editingCard.id))}
                     value={editingCard.production}

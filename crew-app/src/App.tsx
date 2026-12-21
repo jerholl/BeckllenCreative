@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
+  Archive,
+  ArchiveRestore,
   CalendarClock,
   CheckSquare,
   Clapperboard,
@@ -16,6 +18,7 @@ import {
 } from 'lucide-react';
 import { BreakdownModule } from './components/BreakdownModule';
 import { BudgetModule } from './components/BudgetModule';
+import { ArchiveModule } from './components/ArchiveModule';
 import { ScheduleModule } from './components/ScheduleModule';
 import { ScreenplayModule } from './components/ScreenplayModule';
 import { StoryboardModule } from './components/StoryboardModule';
@@ -28,7 +31,7 @@ import { joinBeckllenWorkspace } from './services/supabaseClient';
 import { localSyncAdapter } from './services/syncAdapter';
 import { FilmMedium } from './types/domain';
 
-type TabKey = 'home' | 'schedule' | 'todos' | 'screenplay' | 'breakdown' | 'storyboard' | 'budget' | 'sprints';
+type TabKey = 'home' | 'schedule' | 'todos' | 'screenplay' | 'breakdown' | 'storyboard' | 'budget' | 'sprints' | 'archive';
 
 const TABS: Array<{ key: TabKey; label: string; icon: React.ReactNode }> = [
   { key: 'home', label: 'Crew Home', icon: <Home size={16} /> },
@@ -39,6 +42,7 @@ const TABS: Array<{ key: TabKey; label: string; icon: React.ReactNode }> = [
   { key: 'storyboard', label: 'Storyboard Studio', icon: <Clapperboard size={16} /> },
   { key: 'budget', label: 'Budget', icon: <DollarSign size={16} /> },
   { key: 'sprints', label: 'Time Sprint', icon: <Timer size={16} /> },
+  { key: 'archive', label: 'Archive', icon: <Archive size={16} /> },
 ];
 
 function getInitialTabFromHash(): TabKey {
@@ -52,9 +56,12 @@ const WorkspaceShell: React.FC = () => {
     snapshot,
     syncStatus,
     activeProject,
+    activeProjects,
     setActiveProject,
     createProject,
     deleteProject,
+    archiveProject,
+    archiveRoadmapMonth,
     resetDemoData,
   } = useWorkspace();
 
@@ -65,6 +72,24 @@ const WorkspaceShell: React.FC = () => {
   const [newProjCode, setNewProjCode] = useState('BC-016');
   const [newProjMedium, setNewProjMedium] = useState<FilmMedium>('Live-Action');
   const [newProjFps, setNewProjFps] = useState<12 | 24>(24);
+  const [selectedRoadmapMonth, setSelectedRoadmapMonth] = useState('');
+  const activeProjectRoadmapMonths = Array.from(
+    new Set(
+      (snapshot?.roadmapItems ?? [])
+        .filter((item) => item.projectId === activeProject?.id && !item.archivedAt)
+        .map((item) => item.month)
+    )
+  ).sort();
+  const roadmapMonths = Array.from(
+    new Set([...(snapshot?.months ?? []), ...activeProjectRoadmapMonths])
+  ).sort();
+  const roadmapMonthsKey = roadmapMonths.join('|');
+
+  useEffect(() => {
+    if (!roadmapMonths.includes(selectedRoadmapMonth)) {
+      setSelectedRoadmapMonth(activeProjectRoadmapMonths[0] ?? roadmapMonths[0] ?? '');
+    }
+  }, [roadmapMonthsKey, selectedRoadmapMonth]);
 
   useEffect(() => {
     const onHash = () => setActiveTab(getInitialTabFromHash());
@@ -186,7 +211,7 @@ const WorkspaceShell: React.FC = () => {
               value={activeProject.id}
               onChange={(e) => setActiveProject(e.target.value)}
             >
-              {snapshot.projects.map((p) => (
+              {activeProjects.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.code} — {p.title}
                 </option>
@@ -195,7 +220,26 @@ const WorkspaceShell: React.FC = () => {
             <button type="button" className="btn-ghost-sm" onClick={() => setShowNewProj((v) => !v)}>
               <Plus size={14} /> New Film
             </button>
-            {snapshot.projects.length > 1 && (
+            {activeProjects.length > 1 && (
+              <button
+                type="button"
+                className="btn-ghost-sm"
+                title={`Archive ${activeProject.title} and its production materials`}
+                aria-label={`Archive ${activeProject.title}`}
+                onClick={() => {
+                  if (
+                    window.confirm(
+                      `Archive "${activeProject.code} — ${activeProject.title}" and all of its scripts, breakdowns, storyboards, roadmap cards, and related production data? It will become read-only and can be restored from Archive.`
+                    )
+                  ) {
+                    archiveProject(activeProject.id);
+                  }
+                }}
+              >
+                <Archive size={14} />
+              </button>
+            )}
+            {activeProjects.length > 1 && (
               <button
                 type="button"
                 className="btn-ghost-sm"
@@ -212,6 +256,39 @@ const WorkspaceShell: React.FC = () => {
               >
                 <Trash2 size={14} />
               </button>
+            )}
+            {activeTab === 'schedule' && (
+              <div className="inline-controls">
+                <select
+                  className="select-sm"
+                  aria-label="Roadmap month to archive"
+                  value={selectedRoadmapMonth}
+                  disabled={roadmapMonths.length === 0}
+                  onChange={(e) => setSelectedRoadmapMonth(e.target.value)}
+                >
+                  {roadmapMonths.map((month) => <option key={month} value={month}>{month}</option>)}
+                </select>
+                <button
+                  type="button"
+                  className="btn-ghost-sm"
+                  title={`Archive ${selectedRoadmapMonth || 'roadmap month'}`}
+                  disabled={!activeProjectRoadmapMonths.includes(selectedRoadmapMonth)}
+                  onClick={() => {
+                    if (
+                      window.confirm(
+                        `Archive all ${activeProject.title} roadmap cards for ${selectedRoadmapMonth}? You can restore the month from Archive.`
+                      )
+                    ) {
+                      archiveRoadmapMonth(activeProject.id, selectedRoadmapMonth);
+                      setSelectedRoadmapMonth(
+                        activeProjectRoadmapMonths.find((month) => month !== selectedRoadmapMonth) ?? ''
+                      );
+                    }
+                  }}
+                >
+                  <ArchiveRestore size={14} /> Archive Month
+                </button>
+              </div>
             )}
             {showNewProj && (
               <form className="inline-controls" onSubmit={handleCreateProject}>
@@ -248,7 +325,8 @@ const WorkspaceShell: React.FC = () => {
 
           <div className="topbar-right">
             {(() => {
-              const running = snapshot.activeSprints ?? (snapshot.activeSprint ? [snapshot.activeSprint] : []);
+              const running = (snapshot.activeSprints ?? (snapshot.activeSprint ? [snapshot.activeSprint] : []))
+                .filter((sprint) => !snapshot.projects.find((project) => project.id === sprint.projectId)?.archivedAt);
               if (running.length === 0) return null;
               const label =
                 running.length === 1
@@ -286,13 +364,19 @@ const WorkspaceShell: React.FC = () => {
 
         <main className="studio-content">
           {activeTab === 'home' && <StudioHomeView onOpenTool={(t) => navigateTab(t)} />}
-          {activeTab === 'schedule' && <ScheduleModule />}
+          {activeTab === 'schedule' && (
+            <ScheduleModule
+              selectedMonth={selectedRoadmapMonth}
+              setSelectedMonth={setSelectedRoadmapMonth}
+            />
+          )}
           {activeTab === 'todos' && <TodoModule />}
           {activeTab === 'screenplay' && <ScreenplayModule />}
           {activeTab === 'breakdown' && <BreakdownModule />}
           {activeTab === 'storyboard' && <StoryboardModule />}
           {activeTab === 'budget' && <BudgetModule />}
           {activeTab === 'sprints' && <TimeSprintModule />}
+          {activeTab === 'archive' && <ArchiveModule />}
         </main>
       </div>
 

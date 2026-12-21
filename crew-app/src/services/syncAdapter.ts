@@ -32,6 +32,7 @@ export interface SyncAdapter {
 
 const STORAGE_KEY = 'beckllen-crew-workspace-v5';
 const CHANNEL_NAME = 'beckllen-crew-sync-v5';
+const DEFAULT_TRACK_PHASES = ['Preproduction', 'Production', 'Post Production'];
 
 const REQUIRED_CREW: Array<Omit<CrewMember, 'id' | 'updatedAt'> & { legacyNames?: string[] }> = [
   { name: 'Jeremy', role: 'Director / Lead', department: 'Direction', color: '#ff6b35', initials: 'JE', legacyNames: ['Jeremy H.'] },
@@ -103,6 +104,7 @@ export function migrateSnapshot(parsed: WorkspaceSnapshot): WorkspaceSnapshot {
     ...parsed,
     revisions: cleanedRevisions,
     crew: nextCrew,
+    tracks: Array.from(new Set([...(Array.isArray(parsed.tracks) ? parsed.tracks : []), ...DEFAULT_TRACK_PHASES])),
     activeSprint: null,
     activeSprints: migratedActiveSprints,
     timeSprints: Array.isArray(parsed.timeSprints) ? parsed.timeSprints : [],
@@ -234,21 +236,13 @@ export class StudioSyncAdapter implements SyncAdapter {
 
     if (isValidWorkspaceData(remoteData)) {
       const migratedRemote = migrateSnapshot({ ...remoteData, isSeedDefault: false });
-      const remoteTime = new Date(migratedRemote.updatedAt || row?.updated_at || 0).getTime();
-      const localTime = localSnap ? new Date(localSnap.updatedAt || 0).getTime() : 0;
-
-      if (!localSnap || localSnap.isSeedDefault || remoteTime >= localTime) {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(migratedRemote));
-        this.listeners.forEach((fn) => fn(migratedRemote));
-        this.emitStatus({ lastSyncedAt: migratedRemote.updatedAt, connected: true, cloudError: null });
-        return migratedRemote;
-      }
-
-      // Local has newer unsynced edits: push them up
-      if (localSnap) {
-        await this.pushToCloud(localSnap);
-        return localSnap;
-      }
+      // The shared cloud snapshot is authoritative when a member signs in. Local
+      // timestamps are device-clock based, so a stale browser can appear newer
+      // and otherwise replace shared boards with an outdated snapshot.
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(migratedRemote));
+      this.listeners.forEach((fn) => fn(migratedRemote));
+      this.emitStatus({ lastSyncedAt: migratedRemote.updatedAt, connected: true, cloudError: null });
+      return migratedRemote;
     } else {
       // Cloud workspace is brand-new empty `{}`: initialize it with current local or seed snapshot
       const initialSnap = localSnap ?? (createSeed ? createSeed() : null);
