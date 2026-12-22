@@ -31,7 +31,7 @@ export interface SyncAdapter {
 
 const STORAGE_KEY = 'beckllen-crew-workspace-v5';
 const CHANNEL_NAME = 'beckllen-crew-sync-v5';
-const DEFAULT_TRACK_PHASES = ['Preproduction', 'Production', 'Post Production'];
+const DEFAULT_TRACKS = ['Preproduction', 'Production', 'Post Production', 'Podcast'];
 
 const REQUIRED_CREW: Array<Omit<CrewMember, 'id' | 'updatedAt'> & { legacyNames?: string[] }> = [
   { name: 'Jeremy', role: 'Director / Lead', department: 'Direction', color: '#ff6b35', initials: 'JE', legacyNames: ['Jeremy H.'] },
@@ -103,7 +103,7 @@ export function migrateSnapshot(parsed: WorkspaceSnapshot): WorkspaceSnapshot {
     ...parsed,
     revisions: cleanedRevisions,
     crew: nextCrew,
-    tracks: Array.from(new Set([...(Array.isArray(parsed.tracks) ? parsed.tracks : []), ...DEFAULT_TRACK_PHASES])),
+    tracks: Array.from(new Set([...(Array.isArray(parsed.tracks) ? parsed.tracks : []), ...DEFAULT_TRACKS])),
     activeSprint: null,
     activeSprints: migratedActiveSprints,
     timeSprints: Array.isArray(parsed.timeSprints) ? parsed.timeSprints : [],

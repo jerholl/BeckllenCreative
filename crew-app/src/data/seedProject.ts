@@ -323,6 +323,7 @@ export function createSeedWorkspace(): WorkspaceSnapshot {
       'Docs',
       'Props & Art',
       'Locations',
+      'Podcast',
     ],
     blanketTemplates: [
       {
