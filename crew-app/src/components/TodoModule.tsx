@@ -1,10 +1,28 @@
 import React, { useMemo, useState } from 'react';
 import { CheckCircle2, Circle, Plus, Trash2 } from 'lucide-react';
 import { useWorkspace } from '../context/WorkspaceContext';
-import { CrewTask, Department, RoadmapCategory, UUID } from '../types/domain';
+import {
+  CrewTask,
+  CrewTaskCategory,
+  CrewTaskDepartment,
+  Department,
+  ProductionPhase,
+  RoadmapCategory,
+  UUID,
+} from '../types/domain';
 import { newUuid, nowIso } from '../utils/id';
 
-const DEPARTMENTS: Department[] = [
+const TASK_DEPARTMENTS: CrewTaskDepartment[] = [
+  'Directing',
+  'Producing',
+  'Writing',
+  'Cinematography',
+  'Sound',
+  'Animation',
+  'Stop-Motion',
+];
+
+const LEGACY_DEPARTMENTS: Department[] = [
   'Direction',
   'Camera & G&E',
   'Art & Fabrication',
@@ -16,7 +34,17 @@ const DEPARTMENTS: Department[] = [
   'Podcast',
 ];
 
-const TASK_CATEGORIES: RoadmapCategory[] = [
+const DEPARTMENT_FILTERS: CrewTaskDepartment[] = Array.from(
+  new Set([...TASK_DEPARTMENTS, ...LEGACY_DEPARTMENTS])
+);
+
+const TASK_CATEGORIES: ProductionPhase[] = [
+  'Pre production',
+  'Production',
+  'Post production',
+];
+
+const LEGACY_CATEGORIES: RoadmapCategory[] = [
   'Social Media',
   'Props & Art',
   'Locations',
@@ -28,17 +56,19 @@ const TASK_CATEGORIES: RoadmapCategory[] = [
   'Podcast',
 ];
 
+const CATEGORY_FILTERS: CrewTaskCategory[] = [...TASK_CATEGORIES, ...LEGACY_CATEGORIES];
+
 export const TodoModule: React.FC = () => {
   const { snapshot, activeProject, mutateSnapshot } = useWorkspace();
 
-  const [filterDept, setFilterDept] = useState<Department | 'ALL'>('ALL');
-  const [filterCategory, setFilterCategory] = useState<RoadmapCategory | 'ALL'>('ALL');
+  const [filterDept, setFilterDept] = useState<CrewTaskDepartment | 'ALL'>('ALL');
+  const [filterCategory, setFilterCategory] = useState<CrewTaskCategory | 'ALL'>('ALL');
   const [filterAssignee, setFilterAssignee] = useState<UUID | 'ALL'>('ALL');
   const [filterState, setFilterState] = useState<'all' | 'open' | 'done'>('all');
 
   const [title, setTitle] = useState('');
-  const [category, setCategory] = useState<RoadmapCategory>('Social Media');
-  const [department, setDepartment] = useState<Department>('Production');
+  const [category, setCategory] = useState<ProductionPhase>('Pre production');
+  const [department, setDepartment] = useState<CrewTaskDepartment>('Directing');
   const [assigneeId, setAssigneeId] = useState<UUID | ''>('');
   const [dueDate, setDueDate] = useState('2026-12-21');
   const [priority, setPriority] = useState<CrewTask['priority']>('medium');
@@ -124,21 +154,21 @@ export const TodoModule: React.FC = () => {
       <div className="panel-card">
         <div className="panel-header-row">
           <div>
-            <h2>Crew To-Do List ({openCount} Open / {allTasks.length} Total)</h2>
+            <h2>Crew - To Do List ({openCount} Open / {allTasks.length} Total)</h2>
             <p className="muted-sm">
-              Track operational tasks across social media drops, props, locations, permits, camera prep, and post-production.
+              Organize tasks by production phase and department, assign crew, set due dates, and track priority.
             </p>
           </div>
           <div className="inline-controls">
-            <select className="select-sm" value={filterCategory} onChange={(e) => setFilterCategory(e.target.value as RoadmapCategory | 'ALL')}>
+            <select className="select-sm" value={filterCategory} onChange={(e) => setFilterCategory(e.target.value as CrewTaskCategory | 'ALL')}>
               <option value="ALL">All Categories</option>
-              {TASK_CATEGORIES.map((c) => (
+              {CATEGORY_FILTERS.map((c) => (
                 <option key={c} value={c}>{c}</option>
               ))}
             </select>
-            <select className="select-sm" value={filterDept} onChange={(e) => setFilterDept(e.target.value as Department | 'ALL')}>
+            <select className="select-sm" value={filterDept} onChange={(e) => setFilterDept(e.target.value as CrewTaskDepartment | 'ALL')}>
               <option value="ALL">All Departments</option>
-              {DEPARTMENTS.map((d) => (
+              {DEPARTMENT_FILTERS.map((d) => (
                 <option key={d} value={d}>{d}</option>
               ))}
             </select>
@@ -159,17 +189,18 @@ export const TodoModule: React.FC = () => {
         <form className="add-line-bar" onSubmit={addTask}>
           <input
             style={{ flex: 2, minWidth: 200 }}
-            placeholder="New task (e.g. Post BTS teaser reel, Lock Pier 14 permit, Paint brass prop)..."
+            aria-label="New Task"
+            placeholder="New Task"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
           />
-          <select value={category} onChange={(e) => setCategory(e.target.value as RoadmapCategory)}>
+          <select aria-label="Category" value={category} onChange={(e) => setCategory(e.target.value as ProductionPhase)}>
             {TASK_CATEGORIES.map((c) => (
               <option key={c} value={c}>{c}</option>
             ))}
           </select>
-          <select value={department} onChange={(e) => setDepartment(e.target.value as Department)}>
-            {DEPARTMENTS.map((d) => (
+          <select aria-label="Department" value={department} onChange={(e) => setDepartment(e.target.value as CrewTaskDepartment)}>
+            {TASK_DEPARTMENTS.map((d) => (
               <option key={d} value={d}>{d}</option>
             ))}
           </select>
