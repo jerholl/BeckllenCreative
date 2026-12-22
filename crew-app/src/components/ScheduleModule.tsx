@@ -431,13 +431,6 @@ export const ScheduleModule: React.FC<ScheduleModuleProps> = ({ selectedMonth, s
       setMonthMsg('Move or archive this month’s cards before deleting the month.');
       return;
     }
-    if (
-      !window.confirm(
-        `Delete the empty roadmap month "${targetStampMonth}"? Archived cards, if any, will remain in Archive.`
-      )
-    ) {
-      return;
-    }
     mutateSnapshot((prev) => ({
       ...prev,
       months: (prev.months ?? []).filter((month) => month !== targetStampMonth),
