@@ -171,7 +171,7 @@ const WorkspaceShell: React.FC = () => {
         </div>
 
         <div>
-          <div className="nav-section-label">Studio &amp; Pre-Production</div>
+          <div className="nav-section-label">Production Pipeline</div>
           <nav className="sidebar-nav" aria-label="Workspace modules">
             {TABS.map((tab) => (
               <button
