@@ -144,6 +144,13 @@ export const ScheduleModule: React.FC<ScheduleModuleProps> = ({ selectedMonth, s
   const allItems = snapshot?.roadmapItems ?? [];
 
   const targetStampMonth = selectedMonth || months[0] || 'Dec 2026';
+  const targetMonthCardCount = allItems.filter(
+    (item) =>
+      item.projectId === activeProject?.id &&
+      item.month === targetStampMonth &&
+      !item.archivedAt
+  ).length;
+  const targetMonthExists = months.includes(targetStampMonth);
 
   const defaultProdForNewCard = productions[0]?.name ?? 'KnightHawk';
 
@@ -418,6 +425,27 @@ export const ScheduleModule: React.FC<ScheduleModuleProps> = ({ selectedMonth, s
     setMonthMsg(`Added month "${m}".`);
   }
 
+  function handleDeleteMonth() {
+    if (!targetMonthExists) return;
+    if (targetMonthCardCount > 0) {
+      setMonthMsg('Move or archive this month’s cards before deleting the month.');
+      return;
+    }
+    if (
+      !window.confirm(
+        `Delete the empty roadmap month "${targetStampMonth}"? Archived cards, if any, will remain in Archive.`
+      )
+    ) {
+      return;
+    }
+    mutateSnapshot((prev) => ({
+      ...prev,
+      months: (prev.months ?? []).filter((month) => month !== targetStampMonth),
+    }));
+    setSelectedMonth(months.find((month) => month !== targetStampMonth) ?? '');
+    setMonthMsg(`Deleted month "${targetStampMonth}".`);
+  }
+
   function handleAddTrack(e: React.FormEvent) {
     e.preventDefault();
     const t = newTrackName.trim();
@@ -535,7 +563,18 @@ export const ScheduleModule: React.FC<ScheduleModuleProps> = ({ selectedMonth, s
           <button type="submit" className="btn-ghost-sm">
             <Plus size={13} /> Add Month
           </button>
-          <span className="muted-sm">Cards show their month and can be archived from the top bar.</span>
+          <button
+            type="button"
+            className="btn-ghost-sm"
+            disabled={!targetMonthExists || targetMonthCardCount > 0}
+            title={targetMonthCardCount > 0 ? 'Move or archive all cards before deleting this month.' : 'Delete this empty month'}
+            onClick={handleDeleteMonth}
+          >
+            <Trash2 size={13} /> Delete Month
+          </button>
+          <span className="muted-sm">
+            Cards show their month and can be archived from the top bar. Delete is available only when this month has no active cards.
+          </span>
         </form>
       </div>
 

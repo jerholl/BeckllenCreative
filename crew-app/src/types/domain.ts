@@ -28,6 +28,19 @@ export type RoadmapCategory =
   | 'Admin'
   | 'Podcast';
 
+export type ProductionPhase = 'Pre production' | 'Production' | 'Post production';
+
+export type CrewTaskCategory = RoadmapCategory | ProductionPhase;
+
+export type CrewTaskDepartment =
+  | Department
+  | 'Directing'
+  | 'Producing'
+  | 'Writing'
+  | 'Cinematography'
+  | 'Sound'
+  | 'Animation';
+
 export type BreakdownCategory =
   | 'Cast'
   | 'Extras'
@@ -227,9 +240,9 @@ export interface CrewTask {
   projectId: UUID;
   sceneId: UUID | null;
   roadmapItemId?: UUID | null;
-  category?: RoadmapCategory;
+  category?: CrewTaskCategory;
   title: string;
-  department: Department;
+  department: CrewTaskDepartment;
   assigneeId: UUID | null;
   dueDate: string; // YYYY-MM-DD
   priority: 'low' | 'medium' | 'high';
