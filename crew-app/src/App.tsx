@@ -86,6 +86,10 @@ const WorkspaceShell: React.FC = () => {
   const roadmapMonthsKey = roadmapMonths.join('|');
 
   useEffect(() => {
+    setSelectedRoadmapMonth(activeProjectRoadmapMonths[0] ?? roadmapMonths[0] ?? '');
+  }, [activeProject?.id]);
+
+  useEffect(() => {
     if (!roadmapMonths.includes(selectedRoadmapMonth)) {
       setSelectedRoadmapMonth(activeProjectRoadmapMonths[0] ?? roadmapMonths[0] ?? '');
     }

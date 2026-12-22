@@ -149,9 +149,14 @@ export const ScheduleModule: React.FC<ScheduleModuleProps> = ({ selectedMonth, s
 
   const boardItems = useMemo(() => {
     return allItems
-      .filter((item) => item.projectId === activeProject?.id && !item.archivedAt)
+      .filter(
+        (item) =>
+          item.projectId === activeProject?.id &&
+          !item.archivedAt &&
+          item.month === targetStampMonth
+      )
       .sort((a, b) => a.scheduleOrder - b.scheduleOrder || a.updatedAt.localeCompare(b.updatedAt));
-  }, [allItems, activeProject?.id]);
+  }, [allItems, activeProject?.id, targetStampMonth]);
 
   const filteredRows = useMemo(() => {
     return boardItems.filter((item) => {
@@ -448,9 +453,9 @@ export const ScheduleModule: React.FC<ScheduleModuleProps> = ({ selectedMonth, s
       <div className="sheet-banner-card">
         <div className="sheet-banner-top">
           <div>
-            <h2>{activeProject.title} — Monthly Roadmap</h2>
+            <h2>{activeProject.title} — {targetStampMonth} Roadmap</h2>
             <p className="muted-sm">
-              One status-based board for all productions. Drag cards between statuses and click a card to edit it.
+              Showing cards for {targetStampMonth}. Select another month to switch roadmaps; drag cards between statuses.
             </p>
           </div>
           <div className="inline-controls">
@@ -495,6 +500,26 @@ export const ScheduleModule: React.FC<ScheduleModuleProps> = ({ selectedMonth, s
             </div>
           </div>
         </div>
+      </div>
+
+      <div className="month-tabs-bar" role="group" aria-label="Roadmap months">
+        {months.map((month) => {
+          const count = allItems.filter(
+            (item) => item.projectId === activeProject.id && item.month === month && !item.archivedAt
+          ).length;
+          const isSelected = month === targetStampMonth;
+          return (
+            <button
+              key={month}
+              type="button"
+              aria-pressed={isSelected}
+              className={`month-tab ${isSelected ? 'active' : ''}`}
+              onClick={() => setSelectedMonth(month)}
+            >
+              {month} ({count})
+            </button>
+          );
+        })}
       </div>
 
       <div className="panel-card" style={{ padding: '12px 16px' }}>
