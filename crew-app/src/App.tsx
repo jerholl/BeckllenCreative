@@ -11,7 +11,6 @@ import {
   Home,
   Layers,
   Plus,
-  RotateCcw,
   Timer,
   Trash2,
   UserCheck,
@@ -62,7 +61,6 @@ const WorkspaceShell: React.FC = () => {
     deleteProject,
     archiveProject,
     archiveRoadmapMonth,
-    resetDemoData,
   } = useWorkspace();
 
   const [activeTab, setActiveTab] = useState<TabKey>(getInitialTabFromHash);
@@ -169,7 +167,6 @@ const WorkspaceShell: React.FC = () => {
           </div>
           <div>
             <strong>Beckllen Creative</strong>
-            <small>Live-Action • 3D • Stop-Mo</small>
           </div>
         </div>
 
@@ -190,19 +187,6 @@ const WorkspaceShell: React.FC = () => {
           </nav>
         </div>
 
-        <div className="sidebar-footer">
-          <button
-            type="button"
-            className="btn-ghost-sm"
-            onClick={() => {
-              if (window.confirm('Reset local demo project data back to defaults?')) {
-                resetDemoData();
-              }
-            }}
-          >
-            <RotateCcw size={14} /> Reset Demo State
-          </button>
-        </div>
       </aside>
 
       <div className="studio-main">
@@ -354,7 +338,7 @@ const WorkspaceShell: React.FC = () => {
               type="button"
               className="btn-ghost-sm"
               onClick={() => setShowSyncModal(true)}
-              title="Crew account & studio backup"
+              title="Crew account"
             >
               <UserCheck size={14} />
               {syncStatus.mode === 'remote'
@@ -384,7 +368,15 @@ const WorkspaceShell: React.FC = () => {
         </main>
       </div>
 
-      {showSyncModal && <SyncModal onClose={() => setShowSyncModal(false)} />}
+      {showSyncModal && (
+        <SyncModal
+          onClose={() => setShowSyncModal(false)}
+          onAuthenticated={() => {
+            navigateTab('home');
+            setShowSyncModal(false);
+          }}
+        />
+      )}
     </div>
   );
 };

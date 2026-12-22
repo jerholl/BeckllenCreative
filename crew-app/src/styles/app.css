@@ -1,16 +1,16 @@
 :root {
-  --bg: #0b0a0f;
-  --bg-panel: #14121b;
-  --surface: #1b1824;
-  --surface-2: #242031;
-  --ink: #f6f2ea;
-  --muted: #b3abc0;
-  --dim: #7f7791;
-  --accent: #ff6b35;
-  --accent-2: #ff9248;
-  --teal: #38e8c6;
-  --border: rgba(246, 242, 234, 0.11);
-  --border-strong: rgba(246, 242, 234, 0.22);
+  --bg: #f3f5f7;
+  --bg-panel: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #eef1f4;
+  --ink: #202a36;
+  --muted: #596675;
+  --dim: #758190;
+  --accent: #e85d2a;
+  --accent-2: #f27b42;
+  --teal: #087f75;
+  --border: rgba(31, 41, 55, 0.1);
+  --border-strong: rgba(31, 41, 55, 0.18);
   --font-display: 'Syne', system-ui, sans-serif;
   --font-body: 'Plus Jakarta Sans', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
@@ -57,7 +57,7 @@ button {
 }
 
 .studio-sidebar {
-  background: #0f0d15;
+  background: #ffffff;
   border-right: 1px solid var(--border);
   padding: 20px 16px;
   display: flex;
@@ -97,7 +97,7 @@ button {
   font-size: 0.65rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--teal);
+  color: var(--muted);
 }
 
 .nav-section-label {
@@ -133,13 +133,13 @@ button {
 }
 
 .sidebar-link:hover {
-  background: rgba(255, 255, 255, 0.04);
+  background: rgba(31, 41, 55, 0.05);
   color: var(--ink);
 }
 
 .sidebar-link.active {
-  background: rgba(255, 107, 53, 0.13);
-  border-color: rgba(255, 107, 53, 0.4);
+  background: rgba(232, 93, 42, 0.1);
+  border-color: rgba(232, 93, 42, 0.28);
   color: var(--ink);
 }
 
@@ -174,7 +174,7 @@ button {
 .studio-topbar {
   min-height: 66px;
   padding: 12px 24px;
-  background: rgba(15, 13, 21, 0.92);
+  background: rgba(255, 255, 255, 0.96);
   border-bottom: 1px solid var(--border);
   display: flex;
   align-items: center;
@@ -229,6 +229,7 @@ button {
   border: 1px solid var(--border);
   border-radius: 14px;
   padding: 20px;
+  box-shadow: 0 2px 10px rgba(31, 41, 55, 0.035);
 }
 
 .panel-header-row {
@@ -567,7 +568,7 @@ textarea:focus {
   border: 1px solid var(--border);
   border-radius: 10px;
   overflow: hidden;
-  background: #09080d;
+  background: var(--surface-2);
 }
 
 .pdf-toolbar {
@@ -584,7 +585,7 @@ textarea:focus {
   overflow: auto;
   display: block;
   padding: 20px;
-  background: #0d0c12;
+  background: var(--surface-2);
 }
 
 .pdf-canvas-page {
@@ -608,7 +609,7 @@ textarea:focus {
 
 /* Breakdown */
 .script-sheet {
-  background: #09080d;
+  background: var(--bg-panel);
   border: 1px solid var(--border);
   border-radius: 10px;
   padding: 18px;
@@ -1130,6 +1131,13 @@ textarea:focus {
   align-items: start;
 }
 
+.storyboard-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
 .sb-toolbar,
 .sb-bottom-bar {
   display: flex;
@@ -1265,7 +1273,7 @@ textarea:focus {
 
 /* Spreadsheet Monthly Production Sheet & Blanket Templates */
 .sheet-banner-card {
-  background: linear-gradient(135deg, #121728 0%, #14121b 100%);
+  background: linear-gradient(135deg, #ffffff 0%, #f7f9fb 100%);
   border: 1px solid var(--border-strong);
   border-radius: 14px;
   padding: 20px;
@@ -1477,7 +1485,7 @@ textarea:focus {
 
 .trello-list {
   flex: 0 0 318px;
-  background: #12101a;
+  background: #eef1f4;
   border: 1px solid var(--border-strong);
   border-radius: 14px;
   padding: 12px;
@@ -1511,7 +1519,7 @@ textarea:focus {
 }
 
 .trello-card {
-  background: #1d1a29;
+  background: #ffffff;
   border: 1px solid var(--border-strong);
   border-radius: 11px;
   padding: 11px 12px;
@@ -1519,19 +1527,19 @@ textarea:focus {
   flex-direction: column;
   gap: 8px;
   cursor: pointer;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+  box-shadow: 0 3px 10px rgba(31, 41, 55, 0.08);
   transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
 }
 
 .trello-card:hover {
   transform: translateY(-2px);
-  border-color: rgba(246, 242, 234, 0.35);
-  background: #242034;
+  border-color: rgba(31, 41, 55, 0.24);
+  background: #ffffff;
 }
 
 .trello-card.important {
-  border-color: rgba(250, 204, 21, 0.65);
-  background: linear-gradient(180deg, rgba(250, 204, 21, 0.13) 0%, #1d1a29 55%);
+  border-color: rgba(202, 138, 4, 0.5);
+  background: linear-gradient(180deg, rgba(250, 204, 21, 0.16) 0%, #ffffff 75%);
 }
 
 .trello-card.locked-other {
@@ -1559,7 +1567,7 @@ textarea:focus {
   font-size: 0.64rem;
   padding: 2px 7px;
   border-radius: 6px;
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(31, 41, 55, 0.06);
   color: var(--muted);
 }
 
@@ -1572,8 +1580,8 @@ textarea:focus {
   font-weight: 700;
   padding: 2px 7px;
   border-radius: 6px;
-  background: rgba(250, 204, 21, 0.22);
-  color: #fde047;
+  background: rgba(202, 138, 4, 0.14);
+  color: #805800;
 }
 
 .trello-card-title {
@@ -1600,7 +1608,7 @@ textarea:focus {
   justify-content: space-between;
   gap: 8px;
   padding-top: 6px;
-  border-top: 1px solid rgba(246, 242, 234, 0.07);
+  border-top: 1px solid var(--border);
 }
 
 .trello-mini-avatar {
@@ -1641,12 +1649,12 @@ textarea:focus {
 }
 
 .trello-add-card-btn:hover {
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(31, 41, 55, 0.06);
   color: var(--ink);
 }
 
 .trello-add-composer {
-  background: #1d1a29;
+  background: #ffffff;
   border: 1px solid var(--border-strong);
   border-radius: 10px;
   padding: 10px;

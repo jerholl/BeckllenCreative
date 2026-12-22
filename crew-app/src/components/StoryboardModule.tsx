@@ -310,7 +310,20 @@ export const StoryboardModule: React.FC = () => {
     return () => canvas.removeEventListener('wheel', handleWheel);
   }, [activeFrame, sceneLockedByOther, mode, selectedProp, selectedFigure, currentProps]);
 
-  if (!activeProject || !activeScene) return null;
+  if (!activeProject) return null;
+  if (!activeScene) {
+    return (
+      <div className="panel-card storyboard-empty-state">
+        <h2>Storyboard Studio</h2>
+        <p className="muted-sm">
+          Storyboards are organized by scene. Add a scene to this film to start creating storyboard frames.
+        </p>
+        <a className="btn-ghost-sm" href="#/screenplay">
+          Open Screenplay PDFs
+        </a>
+      </div>
+    );
+  }
 
   function updateFrame(frameId: UUID, patch: Partial<StoryboardFrame>) {
     if (sceneLockedByOther) return;

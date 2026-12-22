@@ -45,7 +45,6 @@ interface WorkspaceContextValue {
   claimSceneLock: (sceneId: UUID) => { ok: boolean; lock?: SceneLock };
   releaseSceneLock: (sceneId: UUID) => void;
   isSceneLockedByOther: (sceneId: UUID) => SceneLock | null;
-  resetDemoData: () => Promise<void>;
   importWorkspaceBackup: (jsonText: string) => void;
   setSyncStatusPartial: (status: Partial<SyncStatus>) => void;
 }
@@ -325,12 +324,6 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     [mutateSnapshot]
   );
 
-  const resetDemoData = useCallback(async () => {
-    const fresh = await syncAdapter.reset(createSeedWorkspace);
-    snapshotRef.current = fresh;
-    setSnapshot(fresh);
-  }, []);
-
   const importWorkspaceBackup = useCallback((jsonText: string) => {
     const imported = localSyncAdapter.importSnapshot(jsonText);
     snapshotRef.current = imported;
@@ -379,7 +372,6 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       claimSceneLock,
       releaseSceneLock,
       isSceneLockedByOther,
-      resetDemoData,
       importWorkspaceBackup,
       setSyncStatusPartial,
     };
@@ -398,7 +390,6 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     claimSceneLock,
     releaseSceneLock,
     isSceneLockedByOther,
-    resetDemoData,
     importWorkspaceBackup,
     setSyncStatusPartial,
   ]);

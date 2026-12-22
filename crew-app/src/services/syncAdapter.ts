@@ -27,7 +27,6 @@ export interface SyncAdapter {
   load(createSeed: () => WorkspaceSnapshot): Promise<WorkspaceSnapshot>;
   save(snapshot: WorkspaceSnapshot): Promise<void>;
   subscribe(listener: SyncListener): () => void;
-  reset(createSeed: () => WorkspaceSnapshot): Promise<WorkspaceSnapshot>;
 }
 
 const STORAGE_KEY = 'beckllen-crew-workspace-v5';
@@ -446,11 +445,6 @@ export class StudioSyncAdapter implements SyncAdapter {
     };
   }
 
-  async reset(createSeed: () => WorkspaceSnapshot): Promise<WorkspaceSnapshot> {
-    const fresh = createSeed();
-    await this.save(fresh);
-    return fresh;
-  }
 }
 
 export const localSyncAdapter = new StudioSyncAdapter();
