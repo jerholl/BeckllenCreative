@@ -25,11 +25,12 @@ import { localSyncAdapter } from '../services/syncAdapter';
 
 interface SyncModalProps {
   onClose: () => void;
+  onAuthenticated: () => void;
 }
 
 const PENDING_JOIN_KEY = 'beckllen-pending-join-v1';
 
-export const SyncModal: React.FC<SyncModalProps> = ({ onClose }) => {
+export const SyncModal: React.FC<SyncModalProps> = ({ onClose, onAuthenticated }) => {
   const { snapshot, syncStatus, importWorkspaceBackup } = useWorkspace();
 
   const crewNames = snapshot?.crew.map((c) => c.name) ?? [
@@ -78,8 +79,8 @@ export const SyncModal: React.FC<SyncModalProps> = ({ onClose }) => {
         setErrorMsg(error.message);
         return;
       }
-      await localSyncAdapter.syncSessionAndPull();
-      setMessage('Signed in! Syncing Beckllen Creative workspace across browsers.');
+      const latestWorkspace = await localSyncAdapter.syncSessionAndPull();
+      if (latestWorkspace) onAuthenticated();
     } finally {
       setBusy(false);
     }
@@ -116,8 +117,8 @@ export const SyncModal: React.FC<SyncModalProps> = ({ onClose }) => {
         try {
           await joinBeckllenWorkspace(crewName.trim() || 'Crew', inviteCode.trim());
           sessionStorage.removeItem(PENDING_JOIN_KEY);
-          await localSyncAdapter.syncSessionAndPull();
-          setMessage(`Welcome ${crewName}! Account created and live cloud sync is active.`);
+          const latestWorkspace = await localSyncAdapter.syncSessionAndPull();
+          if (latestWorkspace) onAuthenticated();
         } catch (joinErr) {
           setErrorMsg(
             joinErr instanceof Error ? joinErr.message : 'Account created, but invite code failed.'
@@ -163,8 +164,8 @@ export const SyncModal: React.FC<SyncModalProps> = ({ onClose }) => {
     try {
       await joinBeckllenWorkspace(crewName.trim() || 'Crew', inviteCode.trim());
       sessionStorage.removeItem(PENDING_JOIN_KEY);
-      await localSyncAdapter.syncSessionAndPull();
-      setMessage('Joined Beckllen Creative Studio! Cloud sync is now active.');
+      const latestWorkspace = await localSyncAdapter.syncSessionAndPull();
+      if (latestWorkspace) onAuthenticated();
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Could not verify studio invite code.');
     } finally {
@@ -189,7 +190,7 @@ export const SyncModal: React.FC<SyncModalProps> = ({ onClose }) => {
     if (res.ok && res.snapshot) {
       setMessage('Pulled latest shared studio data from Supabase.');
     } else if (res.ok) {
-      setMessage('Cloud workspace is empty—click "Push Local to Cloud" to upload this workspace.');
+      setMessage('Cloud workspace is empty. Use Upload Workspace to save this browser’s data.');
     } else {
       setErrorMsg(res.error ?? 'Pull failed.');
     }
@@ -282,19 +283,19 @@ export const SyncModal: React.FC<SyncModalProps> = ({ onClose }) => {
       className="sprint-modal-backdrop"
       role="dialog"
       aria-modal="true"
-      aria-label="Crew Sign In and Cloud Sync"
+      aria-label="Crew account"
       onClick={onClose}
     >
       <div className="sprint-modal-card sync-modal-wide" onClick={(e) => e.stopPropagation()}>
         <div className="panel-header-row">
           <div>
-            <span className="mono-badge">BECKLLEN CREW ACCESS &amp; BACKUP</span>
+            <span className="mono-badge">BECKLLEN CREW ACCESS</span>
             <h3 style={{ marginTop: 6 }}>
               {syncStatus.mode === 'remote'
                 ? `Crew Account — ${syncStatus.crewName || syncStatus.userEmail}`
                 : syncStatus.needsWorkspaceJoin
                 ? 'Verify Studio Invite Code'
-                : 'Crew Sign-In & Studio Backup'}
+                : 'Crew Account'}
             </h3>
           </div>
           <button type="button" className="icon-btn" aria-label="Close" onClick={onClose}>
@@ -317,7 +318,7 @@ export const SyncModal: React.FC<SyncModalProps> = ({ onClose }) => {
         {!syncStatus.userEmail && (
           <div className="sync-section-box">
             <p className="muted-sub" style={{ marginBottom: 12 }}>
-              Sign in with your crew account so every edit to boards, sprints, to-dos, scripts, storyboards, and budgets saves to Supabase and syncs live across Chrome, Safari, Edge, and teammates&apos; devices.
+              Sign in with your crew account to open the latest shared studio workspace.
             </p>
 
             <div className="revision-strip" style={{ marginTop: 0 }}>
@@ -378,7 +379,7 @@ export const SyncModal: React.FC<SyncModalProps> = ({ onClose }) => {
                   />
                 </label>
                 <button type="submit" className="btn-accent" disabled={busy}>
-                  <LogIn size={14} /> {busy ? 'Signing in...' : 'Sign In & Sync'}
+                  <LogIn size={14} /> {busy ? 'Signing in...' : 'Sign In'}
                 </button>
               </form>
             )}
@@ -467,7 +468,7 @@ export const SyncModal: React.FC<SyncModalProps> = ({ onClose }) => {
             <div className="panel-header-row">
               <div>
                 <strong>Signed in as {syncStatus.userEmail}</strong>
-                <p className="muted-sub">Pick your crew name and enter the Studio Invite Code once to unlock shared sync.</p>
+                <p className="muted-sub">Pick your crew name and enter the Studio Invite Code to open the shared workspace.</p>
               </div>
               <button type="button" className="btn-ghost-sm" onClick={handleSignOut}>
                 <LogOut size={14} /> Sign Out
@@ -505,7 +506,7 @@ export const SyncModal: React.FC<SyncModalProps> = ({ onClose }) => {
           </form>
         )}
 
-        {/* STATE 3: Signed in & Cloud Synced */}
+        {/* STATE 3: Signed in */}
         {syncStatus.userEmail && syncStatus.mode === 'remote' && (
           <div className="sync-section-box">
             <div className="panel-header-row">
@@ -516,7 +517,7 @@ export const SyncModal: React.FC<SyncModalProps> = ({ onClose }) => {
                     {syncStatus.crewName} ({syncStatus.userEmail})
                   </strong>
                   <div className="mono-dim">
-                    Live Realtime Sync active • Role: {syncStatus.memberRole?.toUpperCase() || 'MEMBER'}
+                    Workspace connected • Role: {syncStatus.memberRole?.toUpperCase() || 'MEMBER'}
                   </div>
                 </div>
               </div>
@@ -527,10 +528,10 @@ export const SyncModal: React.FC<SyncModalProps> = ({ onClose }) => {
 
             <div className="inline-controls" style={{ marginTop: 12, flexWrap: 'wrap' }}>
               <button type="button" className="btn-accent" onClick={handlePullLatest} disabled={busy}>
-                <RefreshCw size={14} /> Pull Latest from Cloud
+                <RefreshCw size={14} /> Refresh Workspace
               </button>
               <button type="button" className="btn-ghost-sm" onClick={handlePushLocal} disabled={busy}>
-                <Cloud size={14} /> Push Local to Cloud
+                <Cloud size={14} /> Upload Workspace
               </button>
             </div>
 
